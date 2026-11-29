@@ -1,4 +1,3 @@
-
 /* ONYX Seasonal Shop Dropdown
  * Load AFTER assets/shop.js.
  */
@@ -42,10 +41,7 @@
       if (String(currentFilter).startsWith("seasonal:")) {
         const selectedId = String(currentFilter).slice(9);
 
-        return (
-          item.category === "event" &&
-          sectionIdFor(item) === selectedId
-        );
+        return sectionIdFor(item) === selectedId;
       }
 
       return (item.section || item.category) === currentFilter;
