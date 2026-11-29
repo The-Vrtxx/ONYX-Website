@@ -24,12 +24,15 @@
     });
 
     let data = {};
+
     try {
       data = await response.json();
     } catch (_) {}
 
     if (!response.ok) {
-      throw new Error(data.error || "Seasonal section request failed.");
+      throw new Error(
+        data.error || "Seasonal section request failed."
+      );
     }
 
     return data;
@@ -52,6 +55,7 @@
       .slice(0, 48);
   }
 
+  // Populate the asset assignment dropdown.
   function refreshAssignmentOptions(selected = "") {
     const select = $("asset-seasonal-section");
     if (!select) return;
@@ -60,14 +64,20 @@
 
     const general = document.createElement("option");
     general.value = "";
-    general.textContent = "Unassigned — show in general Seasonal";
+    general.textContent =
+      "Unassigned — show in general Seasonal";
+
     select.append(general);
 
     sections.forEach(section => {
       const option = document.createElement("option");
+
       option.value = section.section_id;
+
       option.textContent =
-        section.name + (section.is_active ? "" : " (hidden)");
+        section.name +
+        (section.is_active ? "" : " (hidden)");
+
       select.append(option);
     });
 
@@ -76,7 +86,9 @@
 
   function readCurrentAssignment() {
     try {
-      const metadata = JSON.parse($("asset-metadata")?.value || "{}");
+      const metadata = JSON.parse(
+        $("asset-metadata")?.value || "{}"
+      );
 
       if (
         !metadata ||
@@ -92,43 +104,65 @@
     }
   }
 
+  // Place the Seasonal selector directly beneath Category.
   function ensureAssignmentField() {
     const metadata = $("asset-metadata");
-    if (!metadata || $("asset-seasonal-section")) return;
-
-    const label = document.createElement("label");
-    label.className = "wide";
-    label.id = "asset-seasonal-section-wrap";
-    label.textContent = "Seasonal section (Event assets only)";
-
-    const select = document.createElement("select");
-    select.id = "asset-seasonal-section";
-    label.append(select);
-
-    const metadataLabel = metadata.closest("label");
-
-    if (metadataLabel) {
-      metadataLabel.before(label);
-    } else {
-      metadata.parentElement.insertBefore(label, metadata);
-    }
-
     const category = $("asset-category");
 
-    function updateVisibility() {
-      label.hidden = category.value !== "event";
+    if (!metadata || !category) return;
 
-      if (category.value !== "event") {
+    let label = $("asset-seasonal-section-wrap");
+    let select = $("asset-seasonal-section");
+
+    if (!label || !select) {
+      label = document.createElement("label");
+      label.className = "wide";
+      label.id = "asset-seasonal-section-wrap";
+      label.textContent = "Seasonal section";
+
+      select = document.createElement("select");
+      select.id = "asset-seasonal-section";
+      select.style.width = "100%";
+
+      label.append(select);
+    }
+
+    // Always position the selector immediately after Category.
+    const categoryLabel = category.closest("label");
+
+    if (categoryLabel && categoryLabel.parentElement) {
+      categoryLabel.insertAdjacentElement(
+        "afterend",
+        label
+      );
+    }
+
+    function updateVisibility() {
+      const isEvent = category.value === "event";
+
+      label.hidden = !isEvent;
+
+      if (!isEvent) {
         select.value = "";
       }
     }
 
-    category.addEventListener("change", updateVisibility);
+    // Prevent duplicate category listeners.
+    if (!category.dataset.seasonalListener) {
+      category.addEventListener(
+        "change",
+        updateVisibility
+      );
+
+      category.dataset.seasonalListener = "true";
+    }
+
     updateVisibility();
 
     refreshAssignmentOptions(readCurrentAssignment());
   }
 
+  // Display the section manager.
   function renderSections() {
     const list = $("seasonal-section-list");
     if (!list) return;
@@ -137,10 +171,13 @@
 
     if (!sections.length) {
       const empty = document.createElement("p");
+
       empty.className = "muted";
       empty.textContent =
         "No seasonal sections yet. Create one above.";
+
       list.append(empty);
+
       refreshAssignmentOptions();
       return;
     }
@@ -167,18 +204,24 @@
       const meta = document.createElement("div");
       meta.className = "muted";
       meta.style.fontSize = "12px";
+
       meta.textContent =
         section.section_id +
         " · " +
-        (section.is_active ? "Visible in shop" : "Hidden");
+        (section.is_active
+          ? "Visible in shop"
+          : "Hidden");
 
       info.append(title, meta);
 
       const actions = document.createElement("div");
+
       actions.style.cssText =
         "display:flex;gap:6px;flex-wrap:wrap";
 
+      // Rename section.
       const rename = document.createElement("button");
+
       rename.type = "button";
       rename.className = "secondary-button";
       rename.textContent = "Rename";
@@ -192,7 +235,10 @@
         if (value === null) return;
 
         if (!value.trim()) {
-          message("Section name cannot be empty.", true);
+          message(
+            "Section name cannot be empty.",
+            true
+          );
           return;
         }
 
@@ -202,7 +248,9 @@
               encodeURIComponent(section.section_id),
             {
               method: "PATCH",
-              body: JSON.stringify({name: value.trim()})
+              body: JSON.stringify({
+                name: value.trim()
+              })
             }
           );
 
@@ -213,7 +261,9 @@
         }
       });
 
+      // Change section order.
       const order = document.createElement("button");
+
       order.type = "button";
       order.className = "secondary-button";
       order.textContent = "Set order";
@@ -227,7 +277,10 @@
         if (value === null) return;
 
         if (!/^-?\d+$/.test(value.trim())) {
-          message("Sort order must be a whole number.", true);
+          message(
+            "Sort order must be a whole number.",
+            true
+          );
           return;
         }
 
@@ -250,11 +303,15 @@
         }
       });
 
+      // Hide or reactivate section.
       const visibility = document.createElement("button");
+
       visibility.type = "button";
       visibility.className = "button";
-      visibility.textContent =
-        section.is_active ? "Hide section" : "Show section";
+
+      visibility.textContent = section.is_active
+        ? "Hide section"
+        : "Show section";
 
       visibility.addEventListener("click", async () => {
         try {
@@ -301,6 +358,7 @@
     renderSections();
   }
 
+  // Create the Seasonal section manager.
   function addManagerUI() {
     const panel = $("asset-library-panel");
     const toolbar = panel?.querySelector(".asset-toolbar");
@@ -310,6 +368,7 @@
     if ($("seasonal-section-manager")) return true;
 
     const manager = document.createElement("section");
+
     manager.className = "panel";
     manager.id = "seasonal-section-manager";
 
@@ -323,7 +382,9 @@
     ].join(";");
 
     manager.innerHTML = `
-      <div class="eyebrow">OWNER ONLY · SEASONAL SHOP</div>
+      <div class="eyebrow">
+        OWNER ONLY · SEASONAL SHOP
+      </div>
 
       <h3 style="margin:6px 0">
         Seasonal sections
@@ -373,7 +434,10 @@
       ></div>
     `;
 
-    toolbar.insertAdjacentElement("afterend", manager);
+    toolbar.insertAdjacentElement(
+      "afterend",
+      manager
+    );
 
     const name = $("seasonal-section-name");
     const id = $("seasonal-section-id");
@@ -397,24 +461,32 @@
         const sectionId = slugify(id.value);
 
         if (!sectionName || !sectionId) {
-          message("Enter a valid section name and ID.", true);
+          message(
+            "Enter a valid section name and ID.",
+            true
+          );
           return;
         }
 
         try {
-          await request("/api/owner/seasonal-sections", {
-            method: "POST",
-            body: JSON.stringify({
-              section_id: sectionId,
-              name: sectionName
-            })
-          });
+          await request(
+            "/api/owner/seasonal-sections",
+            {
+              method: "POST",
+              body: JSON.stringify({
+                section_id: sectionId,
+                name: sectionName
+              })
+            }
+          );
 
           name.value = "";
           id.value = "";
+
           delete id.dataset.edited;
 
           await loadSections();
+
           message("Seasonal section created.");
         } catch (error) {
           message(error.message, true);
@@ -425,6 +497,7 @@
     return true;
   }
 
+  // Connect the assignment selector to the asset editor.
   function connectAssetEditor() {
     ensureAssignmentField();
 
@@ -446,7 +519,8 @@
         const wrap = $("asset-seasonal-section-wrap");
 
         if (wrap) {
-          wrap.hidden = $("asset-category").value !== "event";
+          wrap.hidden =
+            $("asset-category").value !== "event";
         }
 
         return result;
@@ -470,7 +544,8 @@
         const wrap = $("asset-seasonal-section-wrap");
 
         if (wrap) {
-          wrap.hidden = $("asset-category").value !== "event";
+          wrap.hidden =
+            $("asset-category").value !== "event";
         }
 
         return result;
@@ -480,6 +555,7 @@
       window.resetAssetForm = wrappedReset;
     }
 
+    // Save the selected section into asset metadata.
     const form = $("asset-form");
 
     if (form && !saveHookConnected) {
@@ -488,7 +564,9 @@
         () => {
           const metadataField = $("asset-metadata");
           const category = $("asset-category");
-          const selected = $("asset-seasonal-section")?.value || "";
+
+          const selected =
+            $("asset-seasonal-section")?.value || "";
 
           if (!metadataField || !category) return;
 
@@ -505,7 +583,10 @@
               return;
             }
 
-            if (category.value === "event" && selected) {
+            if (
+              category.value === "event" &&
+              selected
+            ) {
               metadata.seasonal_section = selected;
             } else {
               delete metadata.seasonal_section;
@@ -552,7 +633,7 @@
   function start() {
     initialize();
 
-    // Retry initialization if the dashboard inserts its content later.
+    // Retry if dashboard content loads later.
     const observer = new MutationObserver(() => {
       if (!initializationStarted) {
         initialize();
@@ -566,7 +647,7 @@
       subtree: true
     });
 
-    // Also reconnect editor hooks after the owner dashboard finishes loading.
+    // Reconnect editor hooks after dashboard initialization.
     let attempts = 0;
 
     const reconnect = window.setInterval(() => {
@@ -584,9 +665,11 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start, {
-      once: true
-    });
+    document.addEventListener(
+      "DOMContentLoaded",
+      start,
+      {once: true}
+    );
   } else {
     start();
   }
