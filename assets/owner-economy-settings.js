@@ -295,8 +295,18 @@
     );
 
     if (!arcadePanel) {
-      console.warn(
+      console.error(
         "ONYX Economy Settings: Economy & Arcade panel not found."
+      );
+      return;
+    }
+
+    // Find the actual content container inside the Arcade dashboard.
+    const contentPanel = arcadePanel.querySelector(":scope > .panel");
+
+    if (!contentPanel) {
+      console.error(
+        "ONYX Economy Settings: Arcade content panel not found."
       );
       return;
     }
@@ -346,12 +356,13 @@
       <div class="earning-updated" id="earning-updated"></div>
     `;
 
-    const firstSection = arcadePanel.querySelector(".arcade-section");
+    // Insert above the original Arcade Global Controls section.
+    const firstSection = contentPanel.querySelector(".arcade-section");
 
     if (firstSection) {
-      arcadePanel.insertBefore(section, firstSection);
+      contentPanel.insertBefore(section, firstSection);
     } else {
-      arcadePanel.append(section);
+      contentPanel.append(section);
     }
 
     const grid = $("earning-activity-grid");
@@ -545,6 +556,8 @@
 
   async function loadSettings() {
     const button = $("earning-reload");
+    if (!button) return;
+
     button.disabled = true;
 
     setMessage("Loading earning settings…");
@@ -562,6 +575,7 @@
       }
     } catch (error) {
       setMessage(error.message, "error");
+      console.error("ONYX Economy Settings:", error);
     } finally {
       button.disabled = false;
     }
@@ -569,6 +583,8 @@
 
   async function saveSettings() {
     const button = $("earning-save");
+    if (!button) return;
+
     button.disabled = true;
 
     try {
@@ -592,16 +608,22 @@
         "Last saved: " + new Date().toLocaleString();
     } catch (error) {
       setMessage(error.message, "error");
+      console.error("ONYX Economy Settings:", error);
     } finally {
       button.disabled = false;
     }
   }
 
   function init() {
-    createPanel();
     addStyles();
+    createPanel();
 
-    if (!$("earning-save")) return;
+    if (!$("earning-save")) {
+      console.error(
+        "ONYX Economy Settings: Panel initialization failed."
+      );
+      return;
+    }
 
     loadSettings();
   }
