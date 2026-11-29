@@ -9,8 +9,6 @@
   let dropdown = null;
   let seasonalButton = null;
 
-  const $ = id => document.getElementById(id);
-
   function sectionIdFor(item) {
     return item?.metadata && typeof item.metadata === "object"
       ? String(item.metadata.seasonal_section || "")
@@ -18,8 +16,8 @@
   }
 
   function renderSeasonalShop() {
-    const grid = $("shop-grid");
-    const count = $("owned-count");
+    const grid = document.getElementById("shop-grid");
+    const count = document.getElementById("owned-count");
 
     if (!grid || !Array.isArray(catalog)) return;
 
@@ -48,12 +46,9 @@
     if (!filtered.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
-
-      empty.textContent =
-        currentFilter === "owned"
-          ? "You haven't collected any shop items yet."
-          : "No items are currently available in this collection.";
-
+      empty.textContent = currentFilter === "owned"
+        ? "You haven't collected any shop items yet."
+        : "No items are currently available in this collection.";
       grid.append(empty);
     } else {
       filtered.forEach(item => {
@@ -98,6 +93,7 @@
 
     const opening = dropdown.hidden;
     dropdown.hidden = !opening;
+
     seasonalButton.setAttribute(
       "aria-expanded",
       String(opening)
@@ -105,7 +101,8 @@
   }
 
   function buildDropdown() {
-    const filters = $("filters");
+    const filters = document.getElementById("filters");
+
     seasonalButton = filters?.querySelector(
       'button[data-filter="event"]'
     );
@@ -148,7 +145,6 @@
       "gap:5px"
     ].join(";");
 
-    dropdown.hidden = true;
     wrapper.append(dropdown);
 
     seasonalButton.addEventListener("click", event => {
@@ -173,7 +169,6 @@
 
   function renderSeasonalButtons() {
     buildDropdown();
-
     if (!dropdown) return;
 
     dropdown.replaceChildren();
@@ -228,28 +223,30 @@
     renderSeasonalButtons();
   }
 
-  async function refreshSeasonalShop() {
-    await refreshShop();
-    await loadSeasonalSections();
-    renderSeasonalShop();
-  }
-
   function start() {
-    try {
-      renderShop = renderSeasonalShop;
-    } catch (_) {}
+    // Preserve the original shop rendering and refresh functions.
+    const originalRefreshShop = refreshShop;
 
-    try {
-      window.renderShop = renderSeasonalShop;
-    } catch (_) {}
+    renderShop = renderSeasonalShop;
 
-    try {
-      refreshShop = refreshSeasonalShop;
-    } catch (_) {}
+    window.renderShop = renderSeasonalShop;
 
-    try {
-      window.refreshShop = refreshSeasonalShop;
-    } catch (_) {}
+    // Wrap the original refresh, never call the replacement recursively.
+    const wrappedRefreshShop = async function(...args) {
+      const result = await originalRefreshShop.apply(this, args);
+
+      try {
+        await loadSeasonalSections();
+      } catch (error) {
+        console.warn("ONYX seasonal sections unavailable:", error);
+      }
+
+      renderSeasonalShop();
+      return result;
+    };
+
+    refreshShop = wrappedRefreshShop;
+    window.refreshShop = wrappedRefreshShop;
 
     buildDropdown();
 
