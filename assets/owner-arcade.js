@@ -78,14 +78,24 @@
     return value;
   }
 
+  // --------------------------------------------------
+  // ARCADE CONFIGURATION
+  // --------------------------------------------------
+
   function renderConfig(config) {
     currentConfig = config;
 
     checkbox("arcade-enabled", config.enabled);
+
     checkbox("arcade-blackjack", config.games.blackjack);
+    checkbox("arcade-baccarat", config.games.baccarat);
     checkbox("arcade-slots", config.games.slots);
     checkbox("arcade-dice", config.games.dice);
     checkbox("arcade-betflip", config.games.betflip);
+    checkbox("arcade-mines", config.games.mines);
+    checkbox("arcade-roulette", config.games.roulette);
+    checkbox("arcade-crash", config.games.crash);
+
     checkbox("arcade-streaks", config.streaks_enabled);
 
     $("arcade-minimum").value = config.minimum_wager;
@@ -127,12 +137,18 @@
 
     return {
       enabled: $("arcade-enabled").checked,
+
       games: {
         blackjack: $("arcade-blackjack").checked,
+        baccarat: $("arcade-baccarat").checked,
         slots: $("arcade-slots").checked,
         dice: $("arcade-dice").checked,
-        betflip: $("arcade-betflip").checked
+        betflip: $("arcade-betflip").checked,
+        mines: $("arcade-mines").checked,
+        roulette: $("arcade-roulette").checked,
+        crash: $("arcade-crash").checked
       },
+
       streaks_enabled: $("arcade-streaks").checked,
       minimum_wager: minimum,
       maximum_wager: maximum,
@@ -180,6 +196,10 @@
       button.disabled = false;
     }
   }
+
+  // --------------------------------------------------
+  // STREAK ACTIVITY
+  // --------------------------------------------------
 
   function renderStreaks(streaks) {
     const list = $("arcade-streak-list");
