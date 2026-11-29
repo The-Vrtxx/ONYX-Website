@@ -1,5 +1,6 @@
 
 /* ONYX Seasonal Section Manager
+ * Supports seasonal assignment for ALL asset categories.
  * Safe initialization — no page-wide MutationObserver.
  * Load AFTER assets/owner.js on owner/index.html.
  */
@@ -113,7 +114,6 @@
 
     const categoryLabel = category.closest("label");
 
-    // Only move it if it is not already in the correct position.
     if (
       categoryLabel &&
       categoryLabel.parentElement &&
@@ -122,28 +122,17 @@
       categoryLabel.insertAdjacentElement("afterend", label);
     }
 
-    if (!category.dataset.seasonalListener) {
-      category.addEventListener("change", updateAssignmentVisibility);
-      category.dataset.seasonalListener = "true";
-    }
-
     updateAssignmentVisibility();
     refreshAssignmentOptions(readCurrentAssignment());
   }
 
+  // Seasonal sections are available for every asset category.
   function updateAssignmentVisibility() {
-    const category = $("asset-category");
     const wrap = $("asset-seasonal-section-wrap");
-    const select = $("asset-seasonal-section");
 
-    if (!category || !wrap) return;
+    if (!wrap) return;
 
-    const isEvent = category.value === "event";
-    wrap.hidden = !isEvent;
-
-    if (!isEvent && select) {
-      select.value = "";
-    }
+    wrap.hidden = false;
   }
 
   // Render the section manager.
@@ -335,9 +324,9 @@
       <h3 style="margin:6px 0">Seasonal sections</h3>
 
       <p class="muted">
-        Create named collections, assign Event assets to them,
-        and hide a collection when its season ends.
-        Hiding never deletes assets or ownership.
+        Create named collections and assign frames, emblems,
+        backgrounds, effects, badges, and other assets to them.
+        Hiding a collection never deletes assets or ownership.
       </p>
 
       <form
@@ -480,10 +469,9 @@
     if (form && !saveHookConnected) {
       form.addEventListener("submit", () => {
         const metadataField = $("asset-metadata");
-        const category = $("asset-category");
         const selected = $("asset-seasonal-section")?.value || "";
 
-        if (!metadataField || !category) return;
+        if (!metadataField) return;
 
         try {
           const metadata = JSON.parse(metadataField.value || "{}");
@@ -496,7 +484,7 @@
             return;
           }
 
-          if (category.value === "event" && selected) {
+          if (selected) {
             metadata.seasonal_section = selected;
           } else {
             delete metadata.seasonal_section;
@@ -532,7 +520,6 @@
   }
 
   function start() {
-    // Initialize once. No global observer or repeating interval.
     initialize();
   }
 
