@@ -17,13 +17,8 @@
   };
 
   const categories = [
-    "frame",
-    "theme",
-    "emblem",
-    "effect",
-    "background",
-    "badge",
-    "title"
+    "frame", "theme", "emblem", "effect",
+    "background", "badge", "title"
   ];
 
   const labels = {
@@ -101,14 +96,12 @@
       }
     });
 
-    // Only 401 means the user is not authenticated.
     if (response.status === 401) {
       throw new Error(
         "Please sign in with Discord to use the Rank Studio."
       );
     }
 
-    // Preserve the actual API error, including 403 responses.
     if (!response.ok) {
       let detail = "Something went wrong. Please try again.";
 
@@ -221,7 +214,6 @@
 
       let category = String(item.category || "").toLowerCase();
 
-      // Keep border items in the Frames tab.
       if (category === "border") {
         category = "frame";
       }
@@ -231,7 +223,6 @@
       grouped[category].push(item);
     });
 
-    // Add a default/reset choice to every cosmetic slot.
     categories.forEach((category) => {
       grouped[category].unshift({
         ...defaults[category]
@@ -342,14 +333,11 @@
       const name = document.createElement("strong");
       name.textContent = itemName(item);
 
-      // TITLES: Display the name only.
-      // No artwork, image, canvas, or description.
       if (state.category === "title") {
         card.classList.add("studio-title-item");
         card.appendChild(name);
 
       } else {
-        // Other cosmetics retain their artwork previews.
         const artwork = document.createElement("div");
         artwork.className = "studio-item-artwork";
 
@@ -405,7 +393,6 @@
 
       card.addEventListener("click", async () => {
         setSelectedValue(state.category, item);
-
         renderItems();
         await loadPreview();
       });
@@ -433,7 +420,6 @@
 
       const blob = await response.blob();
 
-      // Ignore older previews if the user selected something else.
       if (requestNumber !== state.previewRequest) return;
 
       const url = URL.createObjectURL(blob);
@@ -483,16 +469,15 @@
       renderTabs();
       renderItems();
 
+      // Do not overwrite a failed preview's error message.
       await loadPreview();
-
-      setPreviewState("Saved setup");
-      message("");
 
     } catch (error) {
       if (error.message.toLowerCase().includes("sign in")) {
         renderLogin();
       } else {
         message(error.message, true);
+        setPreviewState("Unable to load your collection");
       }
 
     } finally {
@@ -612,7 +597,6 @@
       logout
     );
 
-    // Return users to the Rank Studio after Discord login.
     const loginLink = $("#studio-login a");
 
     if (loginLink) {
