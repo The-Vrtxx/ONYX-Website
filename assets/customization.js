@@ -101,12 +101,14 @@
       }
     });
 
-    if (response.status === 401 || response.status === 403) {
+    // Only 401 means the user is not authenticated.
+    if (response.status === 401) {
       throw new Error(
         "Please sign in with Discord to use the Rank Studio."
       );
     }
 
+    // Preserve the actual API error, including 403 responses.
     if (!response.ok) {
       let detail = "Something went wrong. Please try again.";
 
