@@ -9,6 +9,107 @@
 
   const numberFormat = new Intl.NumberFormat("en-US");
 
+  const DEFAULTS = {
+    min_xp: 15,
+    max_xp: 25,
+    cooldown_seconds: 60,
+    double_xp_enabled: false,
+
+    voice_enabled: true,
+    voice_xp: 25,
+    voice_interval_minutes: 5,
+    voice_daily_cap: 240,
+
+    reaction_enabled: true,
+    reaction_xp: 10,
+    reaction_daily_cap: 50,
+
+    daily_enabled: true,
+    daily_xp: 250,
+
+    weekly_enabled: true,
+    weekly_xp: 800,
+
+    arcade_enabled: true,
+    arcade_win_xp: 30,
+    arcade_loss_xp: 15,
+    arcade_push_xp: 0,
+
+    achievement_enabled: true,
+    achievement_bronze_xp: 100,
+    achievement_silver_xp: 200,
+    achievement_gold_xp: 400,
+    achievement_diamond_xp: 700
+  };
+
+  const FIELD_GROUPS = [
+    {
+      title: "Messages",
+      description: "Control XP earned through regular Discord messages.",
+      fields: [
+        ["min_xp", "Minimum XP per message", 1, 1000],
+        ["max_xp", "Maximum XP per message", 1, 1000],
+        ["cooldown_seconds", "Message XP cooldown (seconds)", 5, 86400]
+      ]
+    },
+    {
+      title: "Voice Activity",
+      description: "Control XP earned while members participate in voice channels.",
+      toggle: ["voice_enabled", "Voice XP enabled"],
+      fields: [
+        ["voice_xp", "XP per voice interval", 0, 10000],
+        ["voice_interval_minutes", "Interval (minutes)", 1, 60],
+        ["voice_daily_cap", "Daily voice XP cap", 0, 1000000]
+      ]
+    },
+    {
+      title: "Reactions",
+      description: "Control XP earned through eligible reactions.",
+      toggle: ["reaction_enabled", "Reaction XP enabled"],
+      fields: [
+        ["reaction_xp", "XP per reaction", 0, 10000],
+        ["reaction_daily_cap", "Daily reaction XP cap", 0, 1000000]
+      ]
+    },
+    {
+      title: "Daily Reward",
+      description: "Configure the XP awarded when a member claims their daily reward.",
+      toggle: ["daily_enabled", "Daily XP enabled"],
+      fields: [
+        ["daily_xp", "Daily reward XP", 0, 1000000]
+      ]
+    },
+    {
+      title: "Weekly Reward",
+      description: "Configure the XP awarded when a member claims their weekly reward.",
+      toggle: ["weekly_enabled", "Weekly XP enabled"],
+      fields: [
+        ["weekly_xp", "Weekly reward XP", 0, 1000000]
+      ]
+    },
+    {
+      title: "Arcade Games",
+      description: "Set different XP rewards for arcade wins, losses, and pushes.",
+      toggle: ["arcade_enabled", "Arcade XP enabled"],
+      fields: [
+        ["arcade_win_xp", "Win XP", 0, 1000000],
+        ["arcade_loss_xp", "Loss XP", 0, 1000000],
+        ["arcade_push_xp", "Push / tie XP", 0, 1000000]
+      ]
+    },
+    {
+      title: "Achievement Rewards",
+      description: "Set XP rewards by achievement tier.",
+      toggle: ["achievement_enabled", "Achievement XP enabled"],
+      fields: [
+        ["achievement_bronze_xp", "Bronze achievement XP", 0, 1000000],
+        ["achievement_silver_xp", "Silver achievement XP", 0, 1000000],
+        ["achievement_gold_xp", "Gold achievement XP", 0, 1000000],
+        ["achievement_diamond_xp", "Diamond achievement XP", 0, 1000000]
+      ]
+    }
+  ];
+
   function element(tag, attributes = {}, text = "") {
     const node = document.createElement(tag);
 
@@ -16,7 +117,8 @@
       node.setAttribute(key, value);
     });
 
-    if (text) node.textContent = text;
+    if (text !== "") node.textContent = text;
+
     return node;
   }
 
@@ -46,6 +148,7 @@
 
   function showMessage(message, isError = false) {
     const status = document.getElementById("leveling-status");
+
     if (!status) return;
 
     status.textContent = message;
@@ -54,11 +157,105 @@
 
   function createStat(label, id) {
     const card = element("div", {class: "stat-card"});
+
     card.append(
       element("span", {}, label),
       element("strong", {id}, "—")
     );
+
     return card;
+  }
+
+  function createSection(title, description) {
+    const section = element("section", {
+      class: "wide",
+      style: [
+        "padding:18px",
+        "border:1px solid var(--border)",
+        "border-radius:14px",
+        "margin-top:8px"
+      ].join(";")
+    });
+
+    const heading = element("h3", {}, title);
+    heading.style.margin = "0 0 6px";
+
+    const help = element("p", {
+      class: "muted"
+    }, description);
+
+    help.style.margin = "0 0 16px";
+
+    section.append(heading, help);
+
+    return section;
+  }
+
+  function createToggle(fieldName, labelText) {
+    const wrapper = element("label", {
+      class: "wide",
+      style: [
+        "display:flex",
+        "align-items:center",
+        "justify-content:space-between",
+        "gap:12px",
+        "padding:12px",
+        "border:1px solid var(--border)",
+        "border-radius:10px",
+        "cursor:pointer"
+      ].join(";")
+    });
+
+    const text = element("span", {}, labelText);
+
+    const input = element("input", {
+      type: "checkbox",
+      id: "leveling-" + fieldName,
+      style: "width:20px;height:20px;accent-color:var(--accent);"
+    });
+
+    wrapper.append(text, input);
+
+    return {
+      wrapper,
+      input,
+      fieldName
+    };
+  }
+
+  function createNumberField(fieldName, labelText, min, max) {
+    const wrapper = element("label");
+
+    wrapper.append(
+      element("span", {}, labelText)
+    );
+
+    const input = element("input", {
+      type: "number",
+      id: "leveling-" + fieldName,
+      min: String(min),
+      max: String(max),
+      step: "1",
+      required: "required"
+    });
+
+    const hint = element(
+      "small",
+      {},
+      `Allowed range: ${numberFormat.format(min)}–${numberFormat.format(max)}`
+    );
+
+    hint.style.color = "var(--muted)";
+
+    wrapper.append(input, hint);
+
+    return {
+      wrapper,
+      input,
+      fieldName,
+      min,
+      max
+    };
   }
 
   function buildInterface() {
@@ -72,96 +269,90 @@
     const description = element(
       "p",
       {class: "muted wide"},
-      "These values control XP earned globally across every ONYX server."
+      "Manage global XP rewards across ONYX. Changes apply to the shared leveling system and do not reset existing levels, Prestige, titles, or inventories."
     );
 
-    function field(labelText, id, min, max, step, help) {
-      const wrapper = element("label");
-      wrapper.append(element("span", {}, labelText));
+    form.append(description);
 
-      const input = element("input", {
-        id,
-        type: "number",
-        min: String(min),
-        max: String(max),
-        step: String(step),
-        required: "required"
+    const summary = element("div", {
+      class: "stat-grid wide"
+    });
+
+    summary.append(
+      createStat("Message XP Range", "summary-message-xp"),
+      createStat("Voice XP", "summary-voice-xp"),
+      createStat("Reaction XP", "summary-reaction-xp"),
+      createStat("Double XP", "summary-double-xp")
+    );
+
+    const numericFields = {};
+    const toggleFields = {};
+
+    // Message XP and global Double XP.
+    const messageSection = createSection(
+      "Message XP",
+      "Control how much XP members earn from messages and how frequently they can earn it."
+    );
+
+    const messageGrid = element("div", {
+      class: "asset-form"
+    });
+
+    [
+      ["min_xp", "Minimum XP per message", 1, 1000],
+      ["max_xp", "Maximum XP per message", 1, 1000],
+      ["cooldown_seconds", "XP cooldown (seconds)", 5, 86400]
+    ].forEach(([key, label, min, max]) => {
+      const field = createNumberField(key, label, min, max);
+      numericFields[key] = field;
+      messageGrid.append(field.wrapper);
+    });
+
+    const doubleXP = createToggle(
+      "double_xp_enabled",
+      "Global Double XP"
+    );
+
+    toggleFields.double_xp_enabled = doubleXP;
+
+    messageSection.append(messageGrid, doubleXP.wrapper);
+    form.append(messageSection);
+
+    // Other XP categories.
+    FIELD_GROUPS.slice(1).forEach(group => {
+      const section = createSection(
+        group.title,
+        group.description
+      );
+
+      if (group.toggle) {
+        const toggle = createToggle(
+          group.toggle[0],
+          group.toggle[1]
+        );
+
+        toggleFields[group.toggle[0]] = toggle;
+        section.append(toggle.wrapper);
+      }
+
+      const grid = element("div", {
+        class: "asset-form",
+        style: "margin-top:12px;"
       });
 
-      wrapper.append(input);
+      group.fields.forEach(([key, label, min, max]) => {
+        const field = createNumberField(key, label, min, max);
 
-      const hint = element("small", {}, help);
-      hint.style.color = "var(--muted)";
-      wrapper.append(hint);
+        numericFields[key] = field;
+        grid.append(field.wrapper);
+      });
 
-      return {wrapper, input};
-    }
-
-    const minField = field(
-      "Minimum XP per message",
-      "global-min-xp",
-      1,
-      1000,
-      1,
-      "Lowest amount of XP awarded."
-    );
-
-    const maxField = field(
-      "Maximum XP per message",
-      "global-max-xp",
-      1,
-      1000,
-      1,
-      "Highest amount of XP awarded."
-    );
-
-    const cooldownField = field(
-      "XP cooldown (seconds)",
-      "global-xp-cooldown",
-      5,
-      86400,
-      1,
-      "How long a user must wait before earning XP again."
-    );
-
-    const doubleXPWrapper = element("div", {
-      class: "wide",
-      style: "display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid var(--border);border-radius:12px;"
+      section.append(grid);
+      form.append(section);
     });
-
-    const doubleXPText = element("div");
-    doubleXPText.append(
-      element("strong", {}, "Double XP"),
-      element(
-        "p",
-        {class: "muted"},
-        "When enabled, eligible messages award twice the normal XP globally."
-      )
-    );
-
-    const toggleLabel = element("label", {
-      style: "display:flex;align-items:center;gap:10px;cursor:pointer;"
-    });
-
-    const toggle = element("input", {
-      id: "global-double-xp",
-      type: "checkbox",
-      style: "width:20px;height:20px;accent-color:var(--accent);"
-    });
-
-    toggleLabel.append(toggle, element("span", {}, "Enabled"));
-    doubleXPWrapper.append(doubleXPText, toggleLabel);
-
-    form.append(
-      description,
-      minField.wrapper,
-      maxField.wrapper,
-      cooldownField.wrapper,
-      doubleXPWrapper
-    );
 
     const buttons = element("div", {
-      class: "asset-form-buttons"
+      class: "asset-form-buttons wide"
     });
 
     const save = element(
@@ -171,7 +362,7 @@
         class: "button primary",
         id: "save-global-leveling"
       },
-      "Save global settings"
+      "Save all XP settings"
     );
 
     const reload = element(
@@ -199,72 +390,68 @@
       class: "status-line"
     });
 
-    const summary = element("div", {
-      class: "stat-grid"
-    });
-
-    summary.append(
-      createStat("Minimum XP", "summary-min-xp"),
-      createStat("Maximum XP", "summary-max-xp"),
-      createStat("Cooldown", "summary-cooldown"),
-      createStat("Double XP", "summary-double-xp")
-    );
-
     container.append(summary, form, status, updated);
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
 
-      const minXP = Number(minField.input.value);
-      const maxXP = Number(maxField.input.value);
-      const cooldown = Number(cooldownField.input.value);
-      const doubleXP = toggle.checked;
+      const payload = {};
 
-      if (
-        !Number.isInteger(minXP) ||
-        !Number.isInteger(maxXP) ||
-        !Number.isInteger(cooldown)
-      ) {
-        return showMessage("All numeric settings must be whole numbers.", true);
+      for (const [key, field] of Object.entries(numericFields)) {
+        const value = Number(field.input.value);
+
+        if (!Number.isInteger(value)) {
+          return showMessage(
+            `${field.input.previousSibling.textContent} must be a whole number.`,
+            true
+          );
+        }
+
+        if (value < field.min || value > field.max) {
+          return showMessage(
+            `${field.input.previousSibling.textContent} must be between ${field.min} and ${field.max}.`,
+            true
+          );
+        }
+
+        payload[key] = value;
       }
 
-      if (minXP < 1 || maxXP > 1000 || minXP > maxXP) {
+      if (payload.min_xp > payload.max_xp) {
         return showMessage(
-          "XP must be between 1 and 1000, and minimum XP cannot exceed maximum XP.",
+          "Minimum message XP cannot exceed maximum message XP.",
           true
         );
       }
 
-      if (cooldown < 5 || cooldown > 86400) {
-        return showMessage(
-          "Cooldown must be between 5 and 86400 seconds.",
-          true
-        );
-      }
+      Object.entries(toggleFields).forEach(([key, field]) => {
+        payload[key] = field.input.checked;
+      });
 
       save.disabled = true;
-      showMessage("Saving global leveling settings…");
+      reload.disabled = true;
+
+      showMessage("Saving all global XP settings…");
 
       try {
         const result = await request(
           "/api/owner/leveling/settings",
           {
             method: "PUT",
-            body: JSON.stringify({
-              min_xp: minXP,
-              max_xp: maxXP,
-              cooldown_seconds: cooldown,
-              double_xp_enabled: doubleXP
-            })
+            body: JSON.stringify(payload)
           }
         );
 
         displaySettings(result.settings);
-        showMessage("Global leveling settings saved successfully.");
+
+        showMessage(
+          "All global XP settings saved successfully."
+        );
       } catch (error) {
         showMessage(error.message, true);
       } finally {
         save.disabled = false;
+        reload.disabled = false;
       }
     });
 
@@ -274,47 +461,99 @@
   function displaySettings(settings) {
     if (!settings) return;
 
-    document.getElementById("global-min-xp").value = settings.min_xp;
-    document.getElementById("global-max-xp").value = settings.max_xp;
-    document.getElementById("global-xp-cooldown").value =
-      settings.cooldown_seconds;
+    const values = {
+      ...DEFAULTS,
+      ...settings
+    };
 
-    document.getElementById("global-double-xp").checked =
-      Boolean(settings.double_xp_enabled);
+    Object.entries(DEFAULTS).forEach(([key, defaultValue]) => {
+      const toggle = document.getElementById("leveling-" + key);
+      const input = document.getElementById("leveling-" + key);
 
-    document.getElementById("summary-min-xp").textContent =
-      numberFormat.format(settings.min_xp);
+      if (typeof defaultValue === "boolean") {
+        if (toggle) {
+          toggle.checked = Boolean(values[key]);
+        }
+      } else if (input) {
+        input.value = values[key];
+      }
+    });
 
-    document.getElementById("summary-max-xp").textContent =
-      numberFormat.format(settings.max_xp);
+    const messageSummary = document.getElementById(
+      "summary-message-xp"
+    );
 
-    document.getElementById("summary-cooldown").textContent =
-      numberFormat.format(settings.cooldown_seconds) + "s";
+    const voiceSummary = document.getElementById(
+      "summary-voice-xp"
+    );
 
-    document.getElementById("summary-double-xp").textContent =
-      settings.double_xp_enabled ? "Enabled (2×)" : "Disabled";
+    const reactionSummary = document.getElementById(
+      "summary-reaction-xp"
+    );
+
+    const doubleSummary = document.getElementById(
+      "summary-double-xp"
+    );
+
+    if (messageSummary) {
+      messageSummary.textContent =
+        `${numberFormat.format(values.min_xp)}–${numberFormat.format(values.max_xp)}`;
+    }
+
+    if (voiceSummary) {
+      voiceSummary.textContent = values.voice_enabled
+        ? `${numberFormat.format(values.voice_xp)} / ${values.voice_interval_minutes} min`
+        : "Disabled";
+    }
+
+    if (reactionSummary) {
+      reactionSummary.textContent = values.reaction_enabled
+        ? `${numberFormat.format(values.reaction_xp)} / reaction`
+        : "Disabled";
+    }
+
+    if (doubleSummary) {
+      doubleSummary.textContent = values.double_xp_enabled
+        ? "Enabled (2×)"
+        : "Disabled";
+    }
 
     const updated = document.getElementById("leveling-updated");
 
-    updated.textContent = settings.updated_at
-      ? "Last updated: " + new Date(settings.updated_at).toLocaleString()
-      : "Using default global leveling settings.";
+    if (updated) {
+      updated.textContent = values.updated_at
+        ? "Last updated: " + new Date(values.updated_at).toLocaleString()
+        : "Using default global leveling settings.";
+    }
   }
 
   async function loadSettings() {
-    const reload = document.getElementById("reload-global-leveling");
+    const reload = document.getElementById(
+      "reload-global-leveling"
+    );
+
+    const save = document.getElementById(
+      "save-global-leveling"
+    );
 
     if (reload) reload.disabled = true;
-    showMessage("Loading global leveling settings…");
+    if (save) save.disabled = true;
+
+    showMessage("Loading global XP settings…");
 
     try {
-      const result = await request("/api/owner/leveling/settings");
+      const result = await request(
+        "/api/owner/leveling/settings"
+      );
+
       displaySettings(result.settings);
-      showMessage("Global leveling settings loaded.");
+
+      showMessage("Global XP settings loaded.");
     } catch (error) {
       showMessage(error.message, true);
     } finally {
       if (reload) reload.disabled = false;
+      if (save) save.disabled = false;
     }
   }
 
@@ -329,6 +568,7 @@
       }
 
       buildInterface();
+      await loadSettings();
 
       const levelingButton = document.querySelector(
         '[data-dashboard-view="leveling"]'
