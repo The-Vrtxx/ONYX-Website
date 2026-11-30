@@ -494,11 +494,13 @@ function renderAssets(assets) {
 }
 
 async function deleteAsset(asset) {
+  
   const confirmed = window.confirm(
-    "Delete " + asset.display_name + "?\n\n" +
-    "If anyone owns this asset, ONYX will archive it instead so their " +
-    "inventory and equipped profile items are preserved. If nobody owns it, " +
-    "the asset, uploaded images, and version history will be permanently deleted."
+    "PERMANENTLY DELETE " + asset.display_name + "?\n\n" +
+    "THIS CANNOT BE UNDONE.\n\n" +
+    "This will permanently remove the asset from the catalog, delete all " +
+    "uploaded images and version history, remove it from every user's " +
+    "inventory, and unequip it from every affected profile card."
   );
 
   if (!confirmed) return;
