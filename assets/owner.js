@@ -1,4 +1,3 @@
-
 const API = "https://api.onyxdiscord.com";
 const $ = id => document.getElementById(id);
 const numberFormat = new Intl.NumberFormat("en-US");
@@ -476,7 +475,13 @@ function renderAssets(assets) {
       loadAssetHistory(asset.asset_id)
     );
 
-    actions.append(edit, history);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "remove-button";
+    remove.textContent = "Delete";
+    remove.addEventListener("click", () => deleteAsset(asset));
+
+    actions.append(edit, history, remove);
     card.append(actions);
 
     const historyBox = document.createElement("div");
@@ -486,6 +491,31 @@ function renderAssets(assets) {
     card.append(historyBox);
     list.append(card);
   });
+}
+
+async function deleteAsset(asset) {
+  const confirmed = window.confirm(
+    "Delete " + asset.display_name + "?\n\n" +
+    "If anyone owns this asset, ONYX will archive it instead so their " +
+    "inventory and equipped profile items are preserved. If nobody owns it, " +
+    "the asset, uploaded images, and version history will be permanently deleted."
+  );
+
+  if (!confirmed) return;
+
+  try {
+    setAssetMessage("Deleting " + asset.display_name + "…", false);
+
+    const result = await api(
+      "/api/owner/assets/" + encodeURIComponent(asset.asset_id),
+      {method: "DELETE"}
+    );
+
+    await loadAssets(false);
+    setAssetMessage(result.message || "Asset deleted.", false);
+  } catch (error) {
+    setAssetMessage("DELETE FAILED: " + error.message, true);
+  }
 }
 
 async function loadAssets(showMessage = true) {
@@ -556,7 +586,7 @@ function resetAssetForm() {
   $("asset-editor-title").textContent = "Create asset";
 
   $("asset-editor-help").textContent =
-    "Choose a permanent category and item ID. These cannot be changed after creation.";
+    "Choose a category and item ID. The item ID becomes permanent after creation; you can change the category later.";
 
   $("save-asset").textContent = "Create asset";
 
@@ -573,7 +603,7 @@ function openAssetEditor(asset) {
     $("asset-category").value = asset.category;
     $("asset-item-id").value = asset.item_id;
 
-    $("asset-category").disabled = true;
+    $("asset-category").disabled = false;
     $("asset-item-id").disabled = true;
 
     $("asset-display-name").value = asset.display_name || "";
@@ -601,7 +631,7 @@ function openAssetEditor(asset) {
     $("asset-editor-title").textContent = "Edit / Upgrade asset";
 
     $("asset-editor-help").textContent =
-      "The permanent asset ID is locked. You can update the artwork and details without changing existing ownership.";
+      "The permanent asset ID is locked. You can change the category; existing ownership will move with the asset.";
 
     $("save-asset").textContent = "Save changes";
   }
@@ -898,7 +928,6 @@ async function saveAsset(event) {
 
     if (editingAssetId) {
       const update = Object.assign({}, payload);
-      delete update.category;
       delete update.item_id;
 
       result = await api(
@@ -927,7 +956,7 @@ async function saveAsset(event) {
         "EDITING " + savedAssetId.toUpperCase();
       $("asset-editor-title").textContent = "Edit / Upgrade asset";
       $("asset-editor-help").textContent =
-        "The permanent asset ID is locked. You can update the artwork and details without changing existing ownership.";
+        "The permanent asset ID is locked. You can change the category; existing ownership will move with the asset.";
       $("save-asset").textContent = "Save changes";
     }
 
