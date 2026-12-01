@@ -1,4 +1,3 @@
-
 (() => {
   "use strict";
 
@@ -9,6 +8,16 @@
   let currentConfig = null;
   let creditCursor = null;
   let creditLoading = false;
+
+  const STREAK_GAMES = [
+    ["blackjack", "Blackjack"],
+    ["baccarat", "Baccarat"],
+    ["slots", "Slots"],
+    ["dice", "Dice"],
+    ["betflip", "Betflip"],
+    ["mines", "Mines"],
+    ["roulette", "Roulette"]
+  ];
 
   const REWARD_LABELS = {
     reward_daily: "Daily Reward",
@@ -82,8 +91,62 @@
   // ARCADE CONFIGURATION
   // --------------------------------------------------
 
+  function ensureStreakGameControls() {
+    const streakToggle = $("arcade-streaks");
+    if (!streakToggle || $("arcade-streak-game-controls")) return;
+
+    const anchor = streakToggle.closest("label, .control-row, .setting-row, .form-group") || streakToggle.parentElement;
+    const section = document.createElement("div");
+    section.id = "arcade-streak-game-controls";
+    section.className = "arcade-streak-game-controls";
+    section.style.cssText = "margin-top:14px;padding:14px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;";
+
+    const heading = document.createElement("h4");
+    heading.textContent = "Games Allowed in Streaks";
+    heading.style.margin = "0 0 10px";
+
+    const note = document.createElement("p");
+    note.textContent = "Choose which games can be selected for a streak round. Crash is always excluded.";
+    note.style.cssText = "font-size:12px;opacity:.7;margin:0 0 12px";
+
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;";
+
+    STREAK_GAMES.forEach(([key, label]) => {
+      const wrapper = document.createElement("label");
+      wrapper.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.id = `arcade-streak-${key}`;
+      input.dataset.streakGame = key;
+      const span = document.createElement("span");
+      span.textContent = label;
+      wrapper.append(input, span);
+      grid.append(wrapper);
+    });
+
+    const crash = document.createElement("label");
+    crash.style.cssText = "display:flex;align-items:center;gap:8px;opacity:.55;margin-top:10px;";
+    const crashInput = document.createElement("input");
+    crashInput.type = "checkbox";
+    crashInput.id = "arcade-streak-crash";
+    crashInput.checked = false;
+    crashInput.disabled = true;
+    const crashText = document.createElement("span");
+    crashText.textContent = "Crash — permanently excluded";
+    crash.append(crashInput, crashText);
+
+    section.append(heading, note, grid, crash);
+    if (anchor && anchor.parentElement) {
+      anchor.insertAdjacentElement("afterend", section);
+    } else {
+      streakToggle.parentElement.append(section);
+    }
+  }
+
   function renderConfig(config) {
     currentConfig = config;
+    ensureStreakGameControls();
 
     checkbox("arcade-enabled", config.enabled);
 
@@ -97,6 +160,12 @@
     checkbox("arcade-crash", config.games.crash);
 
     checkbox("arcade-streaks", config.streaks_enabled);
+
+    const streakGames = config.streak_games || {};
+    STREAK_GAMES.forEach(([key]) => {
+      checkbox(`arcade-streak-${key}`, streakGames[key] !== false);
+    });
+    checkbox("arcade-streak-crash", false);
 
     $("arcade-minimum").value = config.minimum_wager;
     $("arcade-maximum").value = config.maximum_wager;
@@ -135,6 +204,12 @@
       throw new Error("Maximum streak wins cannot exceed 100.");
     }
 
+    const streakGames = {};
+    STREAK_GAMES.forEach(([key]) => {
+      streakGames[key] = $(`arcade-streak-${key}`).checked;
+    });
+    streakGames.crash = false;
+
     return {
       enabled: $("arcade-enabled").checked,
 
@@ -150,6 +225,7 @@
       },
 
       streaks_enabled: $("arcade-streaks").checked,
+      streak_games: streakGames,
       minimum_wager: minimum,
       maximum_wager: maximum,
       maximum_payout: payout,
@@ -475,58 +551,24 @@
       </div>
 
       <div class="credit-stat-grid">
-        <div class="credit-stat">
-          <span>Total Credits Earned</span>
-          <strong id="credit-total">—</strong>
-        </div>
-        <div class="credit-stat">
-          <span>Bot Rewards</span>
-          <strong id="credit-rewards-total">—</strong>
-        </div>
-        <div class="credit-stat">
-          <span>Arcade Winnings</span>
-          <strong id="credit-arcade-total">—</strong>
-        </div>
-        <div class="credit-stat">
-          <span>Push Returns</span>
-          <strong id="credit-returns-total">—</strong>
-        </div>
-        <div class="credit-stat">
-          <span>Transactions</span>
-          <strong id="credit-transactions-count">—</strong>
-        </div>
-        <div class="credit-stat">
-          <span>Users Rewarded</span>
-          <strong id="credit-users-count">—</strong>
-        </div>
+        <div class="credit-stat"><span>Total Credits Earned</span><strong id="credit-total">—</strong></div>
+        <div class="credit-stat"><span>Bot Rewards</span><strong id="credit-rewards-total">—</strong></div>
+        <div class="credit-stat"><span>Arcade Winnings</span><strong id="credit-arcade-total">—</strong></div>
+        <div class="credit-stat"><span>Push Returns</span><strong id="credit-returns-total">—</strong></div>
+        <div class="credit-stat"><span>Transactions</span><strong id="credit-transactions-count">—</strong></div>
+        <div class="credit-stat"><span>Users Rewarded</span><strong id="credit-users-count">—</strong></div>
       </div>
 
       <h3>Earnings Breakdown</h3>
-      <div class="credit-source-summary" id="credit-source-summary">
-        <span>Loading earnings totals…</span>
-      </div>
+      <div class="credit-source-summary" id="credit-source-summary"><span>Loading earnings totals…</span></div>
 
       <div class="view-heading">
-        <div>
-          <h3>Reward History</h3>
-          <p>Bot rewards, game payouts, streak cashouts, and returned wagers.</p>
-        </div>
+        <div><h3>Reward History</h3><p>Bot rewards, game payouts, streak cashouts, and returned wagers.</p></div>
       </div>
 
       <div class="credit-toolbar">
-        <input
-          type="search"
-          id="credit-search"
-          placeholder="Search display name or exact ID"
-          aria-label="Search display name or user ID"
-        >
-        <input
-          type="text"
-          id="credit-user-id"
-          inputmode="numeric"
-          placeholder="Filter by user ID"
-          aria-label="Filter by user ID"
-        >
+        <input type="search" id="credit-search" placeholder="Search display name or exact ID" aria-label="Search display name or user ID">
+        <input type="text" id="credit-user-id" inputmode="numeric" placeholder="Filter by user ID" aria-label="Filter by user ID">
         <select id="credit-source-filter" aria-label="Filter reward source">
           <option value="">All reward types</option>
           <option value="reward_daily">Daily</option>
@@ -547,89 +589,50 @@
         <button type="button" id="credit-clear-filters">Clear</button>
       </div>
 
-      <div id="credit-ledger-message" class="credit-message">
-        Loading credit history…
-      </div>
-
+      <div id="credit-ledger-message" class="credit-message">Loading credit history…</div>
       <div class="credit-table-wrap">
         <table class="credit-table">
-          <thead>
-            <tr>
-              <th>User</th>
-              <th>Credits Earned</th>
-              <th>Reward</th>
-              <th>Balance After</th>
-              <th>Date</th>
-            </tr>
-          </thead>
+          <thead><tr><th>User</th><th>Credits Earned</th><th>Reward</th><th>Balance After</th><th>Date</th></tr></thead>
           <tbody id="credit-ledger-rows"></tbody>
         </table>
       </div>
-
       <div class="credit-actions">
-        <button type="button" class="credit-load-more" id="credit-load-more" hidden>
-          Load More Transactions
-        </button>
+        <button type="button" class="credit-load-more" id="credit-load-more" hidden>Load More Transactions</button>
         <span id="credit-ledger-count" class="muted"></span>
       </div>
-
-      <p class="muted" style="margin-top:18px;font-size:12px">
-        Read-only ledger. Transfers, wagers, and shop purchases are excluded. Arcade winnings and push returns are shown separately.
-      </p>
+      <p class="muted" style="margin-top:18px;font-size:12px">Read-only ledger. Transfers, wagers, and shop purchases are excluded. Arcade winnings and push returns are shown separately.</p>
     `;
 
     content.append(panel);
-
     addCreditStyles();
 
     $("credit-refresh").addEventListener("click", refreshCreditLedger);
-
-    $("credit-apply-filters").addEventListener("click", () => {
-      loadCreditTransactions(false);
-    });
-
+    $("credit-apply-filters").addEventListener("click", () => loadCreditTransactions(false));
     $("credit-clear-filters").addEventListener("click", () => {
       $("credit-search").value = "";
       $("credit-user-id").value = "";
       $("credit-source-filter").value = "";
       loadCreditTransactions(false);
     });
-
-    $("credit-load-more").addEventListener("click", () => {
-      loadCreditTransactions(true);
-    });
-
+    $("credit-load-more").addEventListener("click", () => loadCreditTransactions(true));
     $("credit-search").addEventListener("keydown", event => {
       if (event.key === "Enter") loadCreditTransactions(false);
     });
-
     $("credit-user-id").addEventListener("keydown", event => {
       if (event.key === "Enter") loadCreditTransactions(false);
     });
   }
 
   function renderCreditSummary(data) {
-    $("credit-total").textContent =
-      numberFormat.format(data.total_earned || 0);
-
-    $("credit-rewards-total").textContent =
-      numberFormat.format(data.rewards?.total_earned || 0);
-
-    $("credit-arcade-total").textContent =
-      numberFormat.format(data.arcade?.total_earned || 0);
-
-    $("credit-returns-total").textContent =
-      numberFormat.format(data.returns?.total_returned || 0);
-
-    $("credit-transactions-count").textContent =
-      numberFormat.format(data.transaction_count || 0);
-
-    $("credit-users-count").textContent =
-      numberFormat.format(data.users_rewarded || 0);
+    $("credit-total").textContent = numberFormat.format(data.total_earned || 0);
+    $("credit-rewards-total").textContent = numberFormat.format(data.rewards?.total_earned || 0);
+    $("credit-arcade-total").textContent = numberFormat.format(data.arcade?.total_earned || 0);
+    $("credit-returns-total").textContent = numberFormat.format(data.returns?.total_returned || 0);
+    $("credit-transactions-count").textContent = numberFormat.format(data.transaction_count || 0);
+    $("credit-users-count").textContent = numberFormat.format(data.users_rewarded || 0);
 
     const container = $("credit-source-summary");
     container.replaceChildren();
-
     const sources = data.sources || [];
 
     if (!sources.length) {
@@ -642,33 +645,25 @@
     sources.forEach(item => {
       const chip = document.createElement("span");
       const label = REWARD_LABELS[item.source] || item.source;
-
-      chip.textContent =
-        `${label}: ${numberFormat.format(item.total_earned || 0)} credits · ${numberFormat.format(item.transaction_count || 0)} transactions`;
-
+      chip.textContent = `${label}: ${numberFormat.format(item.total_earned || 0)} credits · ${numberFormat.format(item.transaction_count || 0)} transactions`;
       container.append(chip);
     });
   }
 
   function appendCreditRow(item) {
     const row = document.createElement("tr");
-
     const userCell = document.createElement("td");
     const name = document.createElement("span");
     name.className = "credit-user-name";
     name.textContent = item.display_name || "Name not recorded yet";
-
     const userMeta = document.createElement("span");
     userMeta.className = "credit-user-meta";
-    userMeta.textContent =
-      `${item.username ? "@" + item.username + " · " : ""}ID: ${item.user_id}`;
-
+    userMeta.textContent = `${item.username ? "@" + item.username + " · " : ""}ID: ${item.user_id}`;
     userCell.append(name, userMeta);
 
     const amountCell = document.createElement("td");
     amountCell.className = "credit-amount";
-    amountCell.textContent =
-      "+" + numberFormat.format(item.amount || 0);
+    amountCell.textContent = "+" + numberFormat.format(item.amount || 0);
 
     const sourceCell = document.createElement("td");
     const source = document.createElement("span");
@@ -677,44 +672,30 @@
     sourceCell.append(source);
 
     const balanceCell = document.createElement("td");
-    balanceCell.textContent =
-      numberFormat.format(item.balance_after || 0);
+    balanceCell.textContent = numberFormat.format(item.balance_after || 0);
 
     const dateCell = document.createElement("td");
-    dateCell.textContent = item.created_at
-      ? new Date(item.created_at).toLocaleString()
-      : "Date unavailable";
+    dateCell.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "Date unavailable";
 
-    row.append(
-      userCell,
-      amountCell,
-      sourceCell,
-      balanceCell,
-      dateCell
-    );
-
+    row.append(userCell, amountCell, sourceCell, balanceCell, dateCell);
     $("credit-ledger-rows").append(row);
   }
 
   function creditFilterUrl(before = null) {
     const params = new URLSearchParams();
     params.set("limit", "50");
-
     const search = $("credit-search").value.trim();
     const userId = $("credit-user-id").value.trim();
     const source = $("credit-source-filter").value;
-
     if (search) params.set("search", search);
     if (userId) params.set("user_id", userId);
     if (source) params.set("source", source);
     if (before) params.set("before", String(before));
-
     return "/api/owner/credits/transactions?" + params.toString();
   }
 
   async function loadCreditTransactions(loadMore = false) {
     if (creditLoading) return;
-
     const message = $("credit-ledger-message");
     const moreButton = $("credit-load-more");
 
@@ -733,7 +714,6 @@
     try {
       const data = await api(creditFilterUrl(loadMore ? creditCursor : null));
       const transactions = data.transactions || [];
-
       transactions.forEach(appendCreditRow);
 
       if (!loadMore && !transactions.length) {
@@ -747,8 +727,7 @@
       moreButton.disabled = false;
 
       const displayed = $("credit-ledger-rows").children.length;
-      $("credit-ledger-count").textContent =
-        `${numberFormat.format(displayed)} transactions displayed`;
+      $("credit-ledger-count").textContent = `${numberFormat.format(displayed)} transactions displayed`;
     } catch (error) {
       message.textContent = "Could not load credit history: " + error.message;
       moreButton.hidden = true;
@@ -761,14 +740,12 @@
   async function refreshCreditLedger() {
     const button = $("credit-refresh");
     button.disabled = true;
-
     try {
       const summary = await api("/api/owner/credits/summary");
       renderCreditSummary(summary);
       await loadCreditTransactions(false);
     } catch (error) {
-      $("credit-ledger-message").textContent =
-        "Could not refresh the credit ledger: " + error.message;
+      $("credit-ledger-message").textContent = "Could not refresh the credit ledger: " + error.message;
     } finally {
       button.disabled = false;
     }
@@ -777,19 +754,9 @@
   async function enableCreditLedgerForOwner() {
     try {
       const access = await api("/api/developer/access");
-
-      if (access.role !== "owner") {
-        return;
-      }
-
-      const navButton = document.querySelector(
-        '[data-dashboard-view="credits"]'
-      );
-
-      if (navButton) {
-        navButton.hidden = false;
-      }
-
+      if (access.role !== "owner") return;
+      const navButton = document.querySelector('[data-dashboard-view="credits"]');
+      if (navButton) navButton.hidden = false;
       await refreshCreditLedger();
     } catch (error) {
       console.warn("ONYX Credit Earnings access check failed:", error.message);
@@ -807,7 +774,6 @@
 
   function init() {
     initCreditLedger();
-
     if (!$("arcade-save")) return;
 
     $("arcade-save").addEventListener("click", saveConfig);
@@ -822,7 +788,6 @@
       if (!window.confirm(
         "Disable the entire ONYX arcade? This will prevent new games from starting. Continue?"
       )) return;
-
       $("arcade-enabled").checked = false;
       await saveConfig();
     });
