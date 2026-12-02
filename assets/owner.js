@@ -1061,6 +1061,7 @@ async function startPortal() {
       "cogs",
       "arcade",
       "watchdog"
+      "reset"
     ]);
 
     document.querySelectorAll("[data-dashboard-view]").forEach(button => {
