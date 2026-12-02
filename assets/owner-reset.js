@@ -9,6 +9,7 @@
   const numberFormat = new Intl.NumberFormat("en-US");
 
   let activePreview = null;
+  let historyLoaded = false;
 
   async function request(path, options = {}) {
     const response = await fetch(API + path, {
@@ -260,6 +261,8 @@
       const data = await request("/api/owner/reset/history");
       const history = data.history || [];
 
+      historyLoaded = true;
+
       if (!history.length) {
         addText(
           list,
@@ -313,6 +316,8 @@
       });
 
     } catch (error) {
+      historyLoaded = false;
+
       addText(
         list,
         "div",
@@ -352,10 +357,15 @@
     );
 
     if (resetButton) {
-      resetButton.addEventListener("click", loadHistory);
+      resetButton.addEventListener("click", () => {
+        if (!historyLoaded) {
+          loadHistory();
+        }
+      });
     }
 
-    loadHistory();
+    // Intentionally do not load history during initialization.
+    // The owner must open the Progression Reset page first.
   }
 
   if (document.readyState === "loading") {
