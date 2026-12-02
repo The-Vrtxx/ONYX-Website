@@ -182,6 +182,10 @@
           <span>↗</span><span>Leveling & Progression<small>Global XP controls</small></span>
         </button>
 
+        <button type="button" data-dashboard-view="reset">
+          <span>↻</span><span>Progression Reset<small>Global player data</small></span>
+        </button>
+
         <button type="button" data-dashboard-view="team">
           <span>♙</span><span>Team Management<small>Developer access</small></span>
         </button>
@@ -230,6 +234,80 @@
             <p class="muted">Manage the shared global XP system, progression settings, and member XP. These controls apply across all ONYX servers.</p>
             <div class="coming-soon" id="leveling-control-center">
               Global leveling controls are being connected. Existing progression remains unchanged.
+            </div>
+          </div>
+        </section>
+
+        <!-- PROGRESSION RESET -->
+        <section class="dashboard-view" data-dashboard-panel="reset" hidden>
+          <div class="panel">
+            <div class="eyebrow">OWNER ONLY · DESTRUCTIVE ACTIONS</div>
+            <h2>Global Progression Reset</h2>
+            <p class="muted">
+              Reset player progression across ONYX. Every reset requires a preview
+              and typed confirmation. Protected catalogs, assets, settings,
+              transaction history, and active arcade streak pots remain intact.
+            </p>
+
+            <div class="arcade-section">
+              <h3>Choose Reset Scope</h3>
+              <label class="arcade-field">
+                Reset category
+                <select id="reset-scope" style="width:100%;padding:12px;background:#071012;border:1px solid var(--line);color:#fff;font:inherit">
+                  <option value="credits">Credits & Earnings Tracker</option>
+                  <option value="inventory">Rank Card Inventories</option>
+                  <option value="levels">Levels, Prestige & Prestige Tokens</option>
+                  <option value="arcade">Arcade Statistics</option>
+                  <option value="achievements">Achievements Only</option>
+                  <option value="inventory_achievements">Inventory & Achievement Wipe</option>
+                  <option value="everything">Wipe All Player Progression</option>
+                </select>
+              </label>
+              <p class="muted">
+                Wipe All Player Progression resets Credits, the earnings tracker,
+                inventories, equipped cosmetics, XP, levels, Prestige, Prestige
+                Tokens, arcade statistics, and achievements.
+              </p>
+            </div>
+
+            <div class="arcade-section">
+              <h3>Preview</h3>
+              <p>Review the affected database records before executing a reset.</p>
+              <button class="button primary" id="reset-preview" type="button">Generate Reset Preview</button>
+              <div id="reset-preview-result" class="arcade-activity-list">
+                <div class="arcade-empty">No preview generated.</div>
+              </div>
+            </div>
+
+            <div class="arcade-section">
+              <h3>Confirm Reset</h3>
+              <div class="arcade-warning">
+                This action changes global player data. It cannot be undone.
+                Generate a fresh preview before confirming.
+              </div>
+              <label class="arcade-field">
+                Type exactly: RESET ONYX PROGRESSION
+                <input id="reset-confirmation" type="text" autocomplete="off"
+                  placeholder="RESET ONYX PROGRESSION"
+                  style="width:100%;padding:12px;background:#071012;border:1px solid var(--line);color:#fff;font:inherit">
+              </label>
+              <div class="arcade-actions">
+                <button class="button" id="reset-execute" type="button" disabled>Execute Global Reset</button>
+              </div>
+              <div class="message" id="reset-message" role="status"></div>
+            </div>
+
+            <div class="arcade-section">
+              <div class="view-heading">
+                <div>
+                  <h3>Reset History</h3>
+                  <p>Recent completed global resets.</p>
+                </div>
+                <button class="button" id="reset-history-refresh" type="button">Refresh History</button>
+              </div>
+              <div class="arcade-activity-list" id="reset-history-list">
+                <div class="arcade-empty">Loading reset history…</div>
+              </div>
             </div>
           </div>
         </section>
@@ -606,7 +684,7 @@
 <script src="../assets/site.js?v=2"></script>
 <script src="../assets/preview.js?v=2"></script>
 <script src="../assets/owner.js?v=4"></script>
-<script src="../assets/owner-seasonal.js?v=5"></script>  
+<script src="../assets/owner-seasonal.js?v=5"></script>
 <script src="../assets/owner-leveling.js?v=1"></script>
 <script src="../assets/owner-system-settings.js?v=1"></script>
 <script src="../assets/owner-cogs.js?v=1"></script>
@@ -617,6 +695,7 @@
 <script src="../assets/owner-arcade-pages.js?v=1"></script>
 <script src="../assets/owner-watchdog.js?v=1"></script>
 <script src="../assets/owner-titles.js?v=1"></script>
+<script src="../assets/owner-reset.js?v=1"></script>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
