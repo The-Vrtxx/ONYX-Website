@@ -14,6 +14,7 @@
     max_xp: 25,
     cooldown_seconds: 60,
     double_xp_enabled: false,
+    rankup_announcements_enabled: true,
 
     voice_enabled: true,
     voice_xp: 25,
@@ -315,7 +316,19 @@
 
     toggleFields.double_xp_enabled = doubleXP;
 
-    messageSection.append(messageGrid, doubleXP.wrapper);
+    const rankupAnnouncements = createToggle(
+      "rankup_announcements_enabled",
+      "Rank-Up Announcements Enabled"
+    );
+
+    toggleFields.rankup_announcements_enabled = rankupAnnouncements;
+
+    messageSection.append(
+      messageGrid,
+      doubleXP.wrapper,
+      rankupAnnouncements.wrapper
+    );
+
     form.append(messageSection);
 
     // Other XP categories.
@@ -467,14 +480,13 @@
     };
 
     Object.entries(DEFAULTS).forEach(([key, defaultValue]) => {
-      const toggle = document.getElementById("leveling-" + key);
       const input = document.getElementById("leveling-" + key);
 
+      if (!input) return;
+
       if (typeof defaultValue === "boolean") {
-        if (toggle) {
-          toggle.checked = Boolean(values[key]);
-        }
-      } else if (input) {
+        input.checked = Boolean(values[key]);
+      } else {
         input.value = values[key];
       }
     });
