@@ -36,7 +36,6 @@
     }
 
     a { color: inherit; text-decoration: none; }
-
     button, input, select { font: inherit; }
 
     .topbar {
@@ -336,6 +335,10 @@
       font-weight: 800;
     }
 
+    .equip:hover:not(:disabled) {
+      background: rgba(54,214,197,.18);
+    }
+
     .equip:disabled {
       opacity: .5;
       cursor: not-allowed;
@@ -351,6 +354,13 @@
       line-height: 1.6;
       margin-bottom: 20px;
     }
+
+    .notice p {
+      margin: 8px 0;
+      min-height: 0;
+    }
+
+    .notice strong { color: var(--text); }
 
     .notice.error { color: var(--red); }
 
@@ -480,16 +490,17 @@
   <section id="secrets" class="tab-content hidden">
     <h2 class="section-title">Secret Archive</h2>
     <p class="section-subtitle">
-      A private record of the hidden discoveries you have made.
+      25 hidden discoveries. Reveal hints, explore ONYX, and uncover them for yourself.
     </p>
+
     <div class="notice">
-      Only secrets you have personally unlocked will appear here.
-      Undiscovered secrets remain hidden.
+      Undiscovered secrets stay classified. Reveal hints when you need a little help.
     </div>
+
     <div id="secretGrid" class="grid">
       <div class="empty">
         <strong>The archive is sealed</strong>
-        Your discovered secrets will appear here.
+        Your secret achievement information will appear here.
       </div>
     </div>
   </section>
@@ -621,7 +632,6 @@
         categoryName.includes(query) ||
         (item.tier || "").toLowerCase().includes(query);
 
-      // The API uses lowercase IDs such as "arcade" and "social".
       const matchesCategory =
         category === "all" ||
         String(item.category || "").toLowerCase() === category ||
@@ -655,18 +665,127 @@
 
   function renderSecrets() {
     $("secretGrid").innerHTML = state.secrets.length
-      ? state.secrets.map(item => `
-        <article class="achievement unlocked">
-          <div class="achievement-icon">${escapeHTML(item.icon || "🔐")}</div>
-          <h3>${escapeHTML(item.name || "Secret Discovered")}</h3>
-          <p>${escapeHTML(item.description || "A hidden discovery.")}</p>
-          <div class="status">✓ DISCOVERED</div>
-        </article>
-      `).join("")
+      ? state.secrets.map(item => {
+          if (item.unlocked) {
+            return `
+              <article class="achievement unlocked">
+                <div class="achievement-icon">
+                  ${escapeHTML(item.icon || "🕵️")}
+                </div>
+                <div class="tier">SECRET DISCOVERED</div>
+                <h3>${escapeHTML(item.name || "Secret Discovered")}</h3>
+                <p>${escapeHTML(item.description || "A hidden discovery.")}</p>
+
+                ${item.title_reward
+                  ? `<div class="reward">Title: ${escapeHTML(item.title_reward)}</div>`
+                  : ""
+                }
+
+                <div class="status">✓ DISCOVERED</div>
+              </article>
+            `;
+          }
+
+          const hints = Array.isArray(item.hints) ? item.hints : [];
+          const slot = Number(item.slot);
+
+          return `
+            <article class="achievement">
+              <div class="achievement-top">
+                <div class="achievement-icon">🔒</div>
+                <div class="tier">CLASSIFIED</div>
+              </div>
+
+              <h3>Secret File #${slot}</h3>
+              <p>
+                This discovery remains classified.
+                Find it through exploration and experimentation.
+              </p>
+
+              ${hints.length
+                ? `<div class="notice">
+                    ${hints.map((hint, index) => `
+                      <p>
+                        <strong>Hint ${index + 1}:</strong>
+                        ${escapeHTML(hint)}
+                      </p>
+                    `).join("")}
+                  </div>`
+                : `<div class="status">NO HINTS REVEALED</div>`
+              }
+
+              <div class="progress-info">
+                <span>Hints revealed</span>
+                <span>${Number(item.hint_level || 0)} / 3</span>
+              </div>
+
+              ${item.next_hint_available
+                ? `<button class="equip" data-secret-slot="${slot}">
+                    Reveal Next Hint
+                  </button>`
+                : `<div class="status">ALL HINTS REVEALED</div>`
+              }
+            </article>
+          `;
+        }).join("")
       : emptyCard(
-          "No secrets discovered yet",
-          "Keep exploring ONYX. Your discoveries will be recorded here."
+          "The archive is unavailable",
+          "Secret achievement data has not loaded."
         );
+  }
+
+  async function revealSecretHint(slot, button) {
+    if (!Number.isInteger(slot) || slot < 1) return;
+
+    button.disabled = true;
+    button.textContent = "Revealing...";
+
+    try {
+      const response = await fetch(
+        `${API}/api/achievements/secret-hint`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ slot })
+        }
+      );
+
+      if (!response.ok) {
+        const message = await response.text();
+        throw new Error(message || "Unable to reveal hint.");
+      }
+
+      const result = await response.json();
+
+      const secret = state.secrets.find(
+        item => Number(item.slot) === slot
+      );
+
+      if (!secret) {
+        throw new Error("Secret slot could not be found.");
+      }
+
+      secret.hint_level = result.hint_level;
+      secret.hints = [
+        ...(secret.hints || []),
+        result.hint
+      ];
+      secret.next_hint_available = result.next_hint_available;
+
+      renderSecrets();
+
+      showNotice(
+        `Hint ${result.hint_level} revealed for Secret File #${slot}.`
+      );
+
+    } catch (error) {
+      showNotice(error.message, true);
+      button.disabled = false;
+      button.textContent = "Reveal Next Hint";
+    }
   }
 
   function renderChallenges() {
@@ -704,24 +823,24 @@
   function renderTitles() {
     $("titleGrid").innerHTML = state.titles.length
       ? state.titles.map(item => {
-        const title = typeof item === "string" ? item : item.title;
-        const equipped = title === state.equippedTitle;
+          const title = typeof item === "string" ? item : item.title;
+          const equipped = title === state.equippedTitle;
 
-        return `
-          <article class="title-card">
-            <div class="eyebrow">ONYX TITLE</div>
-            <h3>${escapeHTML(title)}</h3>
-            <p>${equipped ? "Currently equipped" : "Earned title"}</p>
-            <button
-              class="equip"
-              data-title="${escapeHTML(title)}"
-              ${equipped ? "disabled" : ""}
-            >
-              ${equipped ? "Equipped" : "Equip Title"}
-            </button>
-          </article>
-        `;
-      }).join("")
+          return `
+            <article class="title-card">
+              <div class="eyebrow">ONYX TITLE</div>
+              <h3>${escapeHTML(title)}</h3>
+              <p>${equipped ? "Currently equipped" : "Earned title"}</p>
+              <button
+                class="equip"
+                data-title="${escapeHTML(title)}"
+                ${equipped ? "disabled" : ""}
+              >
+                ${equipped ? "Equipped" : "Equip Title"}
+              </button>
+            </article>
+          `;
+        }).join("")
       : emptyCard(
           "No titles earned yet",
           "Unlock achievements and secrets to earn exclusive titles."
@@ -733,7 +852,10 @@
       state.achievements.filter(item => item.unlocked).length;
 
     $("totalCount").textContent = state.achievements.length;
-    $("secretCount").textContent = state.secrets.length;
+
+    $("secretCount").textContent =
+      state.secrets.filter(item => item.unlocked).length;
+
     $("titleCount").textContent = state.titles.length;
   }
 
@@ -875,6 +997,17 @@
     if (button && !button.disabled) {
       equipTitle(button.dataset.title);
     }
+  });
+
+  // Secret hint controls
+  $("secretGrid").addEventListener("click", event => {
+    const button = event.target.closest("[data-secret-slot]");
+
+    if (!button || button.disabled) return;
+
+    const slot = Number(button.dataset.secretSlot);
+
+    revealSecretHint(slot, button);
   });
 
   loadData();
