@@ -1060,7 +1060,7 @@ async function startPortal() {
       "settings",
       "cogs",
       "arcade",
-      "watchdog"
+      "watchdog",
       "reset"
     ]);
 
