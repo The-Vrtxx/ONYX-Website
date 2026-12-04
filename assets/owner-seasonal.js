@@ -282,7 +282,47 @@
         }
       });
 
-      actions.append(rename, order, visibility);
+      // Delete section safely.
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "secondary-button";
+      remove.textContent = "Delete section";
+      remove.style.borderColor = "#b94b58";
+      remove.style.color = "#ff8b96";
+
+      remove.addEventListener("click", async () => {
+        const confirmed = window.confirm(
+          'Delete "' + section.name + '"? Assets assigned to it will return to the general Seasonal collection. No assets, purchases, inventory, or ownership will be deleted.'
+        );
+
+        if (!confirmed) return;
+
+        try {
+          const result = await request(
+            "/api/owner/seasonal-sections/" +
+              encodeURIComponent(section.section_id),
+            {
+              method: "DELETE"
+            }
+          );
+
+          await loadSections();
+
+          const returned = Number(
+            result.assets_returned_to_general || 0
+          );
+
+          message(
+            "Section deleted. " +
+            returned +
+            " asset(s) returned to general Seasonal."
+          );
+        } catch (error) {
+          message(error.message, true);
+        }
+      });
+
+      actions.append(rename, order, visibility, remove);
       row.append(info, actions);
       list.append(row);
     });
