@@ -362,6 +362,51 @@
               <button class="button primary" id="new-asset-button" type="button">＋ Create asset</button>
             </div>
 
+<div class="arcade-section" id="bulk-import-panel">
+  <div class="eyebrow">BULK ASSET IMPORT</div>
+  <h3>Import an entire collection</h3>
+  <p class="muted">
+    Upload a ZIP containing manifest.json and its artwork files.
+  </p>
+
+  <label class="arcade-field">
+    Collection ZIP
+    <input
+      id="bulk-import-file"
+      type="file"
+      accept=".zip,application/zip"
+      style="width:100%;padding:12px;background:#071012;border:1px solid var(--line);color:#fff;font:inherit"
+    >
+  </label>
+
+  <div class="message" id="bulk-import-status" role="status">
+    Choose a ZIP file to begin.
+  </div>
+
+  <div class="arcade-activity-list" id="bulk-import-preview">
+    <div class="arcade-empty">
+      Choose a ZIP file to preview its contents.
+    </div>
+  </div>
+
+  <div class="arcade-actions">
+    <button class="button primary" id="bulk-import-run"
+      type="button" disabled>
+      Import validated collection
+    </button>
+
+    <button class="button" id="bulk-import-template"
+      type="button">
+      Download manifest template
+    </button>
+  </div>
+
+  <p class="asset-meta">
+    ZIP maximum: 100 MB. Maximum 100 items.
+    Each image maximum: 5 MB.
+  </p>
+</div>
+
             <div class="message" id="asset-message" role="status"></div>
             <div class="asset-grid" id="asset-list">
               <div class="asset-empty">Loading Asset Library…</div>
