@@ -549,8 +549,9 @@
             currency_mode: "credits",
             rarity: item.rarity,
 
-            // Preserve existing artwork until replacement succeeds.
-            image_url: asset?.image_url || null,
+            // Do not send image_url when updating an existing asset.
+            // This preserves its current artwork until upload succeeds.
+            image_url: asset ? undefined : null,
 
             sort_order: item.sort_order,
             is_active: item.is_active,
