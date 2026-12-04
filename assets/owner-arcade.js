@@ -32,7 +32,9 @@
     blackjack_push: "Blackjack Push Return",
     slots_push: "Slots Push Return",
     dice_push: "Dice Push Return",
-    betflip_push: "Betflip Push Return"
+    betflip_push: "Betflip Push Return",
+    higher_lower_payout: "Higher or Lower Winnings",
+    higher_lower_push: "Higher or Lower Push Return"
   };
 
   async function api(path, options = {}) {
@@ -77,6 +79,30 @@
     if (el) el.checked = Boolean(value);
   }
 
+  function ensureHigherLowerGameControl() {
+    if ($("arcade-higher_lower")) return;
+
+    const crashInput = $("arcade-crash");
+    if (!crashInput) return;
+
+    const crashLabel = crashInput.closest("label");
+    if (!crashLabel || !crashLabel.parentElement) return;
+
+    const label = document.createElement("label");
+    label.className = crashLabel.className;
+    label.style.cssText = crashLabel.style.cssText;
+
+    const span = document.createElement("span");
+    span.textContent = "Higher or Lower";
+
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.id = "arcade-higher_lower";
+
+    label.append(span, input);
+    crashLabel.insertAdjacentElement("afterend", label);
+  }
+
   function numberValue(id) {
     const value = Number($(id).value);
 
@@ -92,6 +118,8 @@
   // --------------------------------------------------
 
   function ensureStreakGameControls() {
+    ensureHigherLowerGameControl();
+
     const streakToggle = $("arcade-streaks");
     if (!streakToggle || $("arcade-streak-game-controls")) return;
 
@@ -106,7 +134,7 @@
     heading.style.margin = "0 0 10px";
 
     const note = document.createElement("p");
-    note.textContent = "Choose which games can be selected for a streak round. Crash is always excluded.";
+    note.textContent = "Choose which games can be selected for a streak round. Crash and Higher or Lower are always excluded.";
     note.style.cssText = "font-size:12px;opacity:.7;margin:0 0 12px";
 
     const grid = document.createElement("div");
@@ -115,28 +143,49 @@
     STREAK_GAMES.forEach(([key, label]) => {
       const wrapper = document.createElement("label");
       wrapper.style.cssText = "display:flex;align-items:center;gap:8px;cursor:pointer;";
+
       const input = document.createElement("input");
       input.type = "checkbox";
       input.id = `arcade-streak-${key}`;
       input.dataset.streakGame = key;
+
       const span = document.createElement("span");
       span.textContent = label;
+
       wrapper.append(input, span);
       grid.append(wrapper);
     });
 
     const crash = document.createElement("label");
     crash.style.cssText = "display:flex;align-items:center;gap:8px;opacity:.55;margin-top:10px;";
+
     const crashInput = document.createElement("input");
     crashInput.type = "checkbox";
     crashInput.id = "arcade-streak-crash";
     crashInput.checked = false;
     crashInput.disabled = true;
+
     const crashText = document.createElement("span");
     crashText.textContent = "Crash — permanently excluded";
+
     crash.append(crashInput, crashText);
 
-    section.append(heading, note, grid, crash);
+    const higherLower = document.createElement("label");
+    higherLower.style.cssText = "display:flex;align-items:center;gap:8px;opacity:.55;margin-top:10px;";
+
+    const higherLowerInput = document.createElement("input");
+    higherLowerInput.type = "checkbox";
+    higherLowerInput.id = "arcade-streak-higher_lower";
+    higherLowerInput.checked = false;
+    higherLowerInput.disabled = true;
+
+    const higherLowerText = document.createElement("span");
+    higherLowerText.textContent = "Higher or Lower — permanently excluded";
+
+    higherLower.append(higherLowerInput, higherLowerText);
+
+    section.append(heading, note, grid, crash, higherLower);
+
     if (anchor && anchor.parentElement) {
       anchor.insertAdjacentElement("afterend", section);
     } else {
@@ -158,14 +207,18 @@
     checkbox("arcade-mines", config.games.mines);
     checkbox("arcade-roulette", config.games.roulette);
     checkbox("arcade-crash", config.games.crash);
+    checkbox("arcade-higher_lower", config.games.higher_lower);
 
     checkbox("arcade-streaks", config.streaks_enabled);
 
     const streakGames = config.streak_games || {};
+
     STREAK_GAMES.forEach(([key]) => {
       checkbox(`arcade-streak-${key}`, streakGames[key] !== false);
     });
+
     checkbox("arcade-streak-crash", false);
+    checkbox("arcade-streak-higher_lower", false);
 
     $("arcade-minimum").value = config.minimum_wager;
     $("arcade-maximum").value = config.maximum_wager;
@@ -205,10 +258,13 @@
     }
 
     const streakGames = {};
+
     STREAK_GAMES.forEach(([key]) => {
       streakGames[key] = $(`arcade-streak-${key}`).checked;
     });
+
     streakGames.crash = false;
+    streakGames.higher_lower = false;
 
     return {
       enabled: $("arcade-enabled").checked,
@@ -221,7 +277,8 @@
         betflip: $("arcade-betflip").checked,
         mines: $("arcade-mines").checked,
         roulette: $("arcade-roulette").checked,
-        crash: $("arcade-crash").checked
+        crash: $("arcade-crash").checked,
+        higher_lower: $("arcade-higher_lower").checked
       },
 
       streaks_enabled: $("arcade-streaks").checked,
@@ -388,6 +445,7 @@
 
     const style = document.createElement("style");
     style.id = "owner-credit-styles";
+
     style.textContent = `
       .credit-stat-grid {
         display:grid;
@@ -514,6 +572,7 @@
         .credit-toolbar select {min-width:100%}
       }
     `;
+
     document.head.append(style);
   }
 
@@ -584,6 +643,8 @@
           <option value="slots_push">Slots Push Return</option>
           <option value="dice_push">Dice Push Return</option>
           <option value="betflip_push">Betflip Push Return</option>
+          <option value="higher_lower_payout">Higher or Lower Winnings</option>
+          <option value="higher_lower_push">Higher or Lower Push Return</option>
         </select>
         <button type="button" id="credit-apply-filters">Apply Filters</button>
         <button type="button" id="credit-clear-filters">Clear</button>
@@ -608,16 +669,20 @@
 
     $("credit-refresh").addEventListener("click", refreshCreditLedger);
     $("credit-apply-filters").addEventListener("click", () => loadCreditTransactions(false));
+
     $("credit-clear-filters").addEventListener("click", () => {
       $("credit-search").value = "";
       $("credit-user-id").value = "";
       $("credit-source-filter").value = "";
       loadCreditTransactions(false);
     });
+
     $("credit-load-more").addEventListener("click", () => loadCreditTransactions(true));
+
     $("credit-search").addEventListener("keydown", event => {
       if (event.key === "Enter") loadCreditTransactions(false);
     });
+
     $("credit-user-id").addEventListener("keydown", event => {
       if (event.key === "Enter") loadCreditTransactions(false);
     });
@@ -633,6 +698,7 @@
 
     const container = $("credit-source-summary");
     container.replaceChildren();
+
     const sources = data.sources || [];
 
     if (!sources.length) {
@@ -645,20 +711,27 @@
     sources.forEach(item => {
       const chip = document.createElement("span");
       const label = REWARD_LABELS[item.source] || item.source;
-      chip.textContent = `${label}: ${numberFormat.format(item.total_earned || 0)} credits · ${numberFormat.format(item.transaction_count || 0)} transactions`;
+
+      chip.textContent =
+        `${label}: ${numberFormat.format(item.total_earned || 0)} credits · ${numberFormat.format(item.transaction_count || 0)} transactions`;
+
       container.append(chip);
     });
   }
 
   function appendCreditRow(item) {
     const row = document.createElement("tr");
+
     const userCell = document.createElement("td");
+
     const name = document.createElement("span");
     name.className = "credit-user-name";
     name.textContent = item.display_name || "Name not recorded yet";
+
     const userMeta = document.createElement("span");
     userMeta.className = "credit-user-meta";
     userMeta.textContent = `${item.username ? "@" + item.username + " · " : ""}ID: ${item.user_id}`;
+
     userCell.append(name, userMeta);
 
     const amountCell = document.createElement("td");
@@ -666,16 +739,20 @@
     amountCell.textContent = "+" + numberFormat.format(item.amount || 0);
 
     const sourceCell = document.createElement("td");
+
     const source = document.createElement("span");
     source.className = "credit-source";
     source.textContent = REWARD_LABELS[item.source] || item.source;
+
     sourceCell.append(source);
 
     const balanceCell = document.createElement("td");
     balanceCell.textContent = numberFormat.format(item.balance_after || 0);
 
     const dateCell = document.createElement("td");
-    dateCell.textContent = item.created_at ? new Date(item.created_at).toLocaleString() : "Date unavailable";
+    dateCell.textContent = item.created_at
+      ? new Date(item.created_at).toLocaleString()
+      : "Date unavailable";
 
     row.append(userCell, amountCell, sourceCell, balanceCell, dateCell);
     $("credit-ledger-rows").append(row);
@@ -683,19 +760,24 @@
 
   function creditFilterUrl(before = null) {
     const params = new URLSearchParams();
+
     params.set("limit", "50");
+
     const search = $("credit-search").value.trim();
     const userId = $("credit-user-id").value.trim();
     const source = $("credit-source-filter").value;
+
     if (search) params.set("search", search);
     if (userId) params.set("user_id", userId);
     if (source) params.set("source", source);
     if (before) params.set("before", String(before));
+
     return "/api/owner/credits/transactions?" + params.toString();
   }
 
   async function loadCreditTransactions(loadMore = false) {
     if (creditLoading) return;
+
     const message = $("credit-ledger-message");
     const moreButton = $("credit-load-more");
 
@@ -714,6 +796,7 @@
     try {
       const data = await api(creditFilterUrl(loadMore ? creditCursor : null));
       const transactions = data.transactions || [];
+
       transactions.forEach(appendCreditRow);
 
       if (!loadMore && !transactions.length) {
@@ -727,7 +810,9 @@
       moreButton.disabled = false;
 
       const displayed = $("credit-ledger-rows").children.length;
-      $("credit-ledger-count").textContent = `${numberFormat.format(displayed)} transactions displayed`;
+
+      $("credit-ledger-count").textContent =
+        `${numberFormat.format(displayed)} transactions displayed`;
     } catch (error) {
       message.textContent = "Could not load credit history: " + error.message;
       moreButton.hidden = true;
@@ -740,12 +825,14 @@
   async function refreshCreditLedger() {
     const button = $("credit-refresh");
     button.disabled = true;
+
     try {
       const summary = await api("/api/owner/credits/summary");
       renderCreditSummary(summary);
       await loadCreditTransactions(false);
     } catch (error) {
-      $("credit-ledger-message").textContent = "Could not refresh the credit ledger: " + error.message;
+      $("credit-ledger-message").textContent =
+        "Could not refresh the credit ledger: " + error.message;
     } finally {
       button.disabled = false;
     }
@@ -755,8 +842,10 @@
     try {
       const access = await api("/api/developer/access");
       if (access.role !== "owner") return;
+
       const navButton = document.querySelector('[data-dashboard-view="credits"]');
       if (navButton) navButton.hidden = false;
+
       await refreshCreditLedger();
     } catch (error) {
       console.warn("ONYX Credit Earnings access check failed:", error.message);
@@ -774,6 +863,7 @@
 
   function init() {
     initCreditLedger();
+
     if (!$("arcade-save")) return;
 
     $("arcade-save").addEventListener("click", saveConfig);
@@ -788,6 +878,7 @@
       if (!window.confirm(
         "Disable the entire ONYX arcade? This will prevent new games from starting. Continue?"
       )) return;
+
       $("arcade-enabled").checked = false;
       await saveConfig();
     });
