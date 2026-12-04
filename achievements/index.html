@@ -1220,7 +1220,9 @@ function renderAbsolute() {
       state.secrets = Array.isArray(data.secrets)
         ? data.secrets
         : [];
-
+      
+      state.absolute = data.absolute || null;
+      
       state.challenges = Array.isArray(data.challenges)
         ? data.challenges
         : [];
