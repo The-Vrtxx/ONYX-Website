@@ -11,7 +11,8 @@
     ["betflip", "Betflip"],
     ["mines", "Mines"],
     ["roulette", "Roulette"],
-    ["crash", "Crash"]
+    ["crash", "Crash"],
+    ["higher_lower", "Higher or Lower"]
   ];
 
   const $ = id => document.getElementById(id);
@@ -234,7 +235,9 @@
     card.append(el("div", {className:"arcade-control-note"},
       key === "crash"
         ? "Crash is permanently excluded from streaks. Streak multipliers and bonuses must never affect Crash payouts."
-        : "These values are saved centrally. Gameplay must read and enforce each configured rule and probability."
+        : key === "higher_lower"
+          ? "Higher or Lower is permanently excluded from streaks. It never creates, continues, or receives streak bonuses."
+          : "These values are saved centrally. Gameplay must read and enforce each configured rule and probability."
     ));
 
     const actions = el("div", {className:"arcade-actions"});
@@ -457,7 +460,11 @@
         body:JSON.stringify({
           games,
           game_settings:{[key]:game},
-          ...(key === "crash" ? {streak_games:{crash:false}} : {})
+          ...(
+            key === "crash" || key === "higher_lower"
+              ? {streak_games:{[key]:false}}
+              : {}
+          )
         })
       });
 
@@ -465,9 +472,12 @@
 
       GAMES.forEach(([name]) => renderGame(name));
 
-      if (key === "crash" && config.streak_games?.crash !== false) {
+      if (
+        (key === "crash" && config.streak_games?.crash !== false) ||
+        (key === "higher_lower" && config.streak_games?.higher_lower !== false)
+      ) {
         throw new Error(
-          "Safety check failed: Crash must remain excluded from streaks."
+          `Safety check failed: ${key} must remain excluded from streaks.`
         );
       }
 
