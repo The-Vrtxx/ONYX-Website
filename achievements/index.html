@@ -986,7 +986,87 @@
       button.textContent = "Reveal Next Hint";
     }
   }
+function renderAbsolute() {
+  const absolute = state.absolute;
 
+  if (!absolute) {
+    $("absoluteContent").innerHTML = `
+      <div class="empty">
+        <strong>The Absolute awaits</strong>
+        Your achievement progress could not be loaded.
+      </div>
+    `;
+    return;
+  }
+
+  const unlocked = Boolean(absolute.unlocked);
+  const total = Number(absolute.total_required || 100);
+  const completed = Number(absolute.total_unlocked || 0);
+  const percent = total > 0
+    ? Math.min(100, Math.round((completed / total) * 100))
+    : 0;
+
+  const rewards = Array.isArray(absolute.rewards)
+    ? absolute.rewards
+    : [];
+
+  $("absoluteContent").innerHTML = `
+    <article class="achievement ${unlocked ? "unlocked" : ""}">
+      <div class="achievement-icon">👑</div>
+      <div class="tier">FINAL ACHIEVEMENT · #101</div>
+
+      <h2>${escapeHTML(absolute.name || "ONYX: THE ABSOLUTE")}</h2>
+
+      <p>
+        Complete every regular and secret achievement
+        to claim the ultimate ONYX reward.
+      </p>
+
+      <div class="progress-info">
+        <span>Overall completion</span>
+        <strong>${completed} / ${total}</strong>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" style="width: ${percent}%"></div>
+      </div>
+
+      <p>${percent}% Complete</p>
+
+      <div class="progress-info">
+        <span>Regular achievements</span>
+        <strong>${Number(absolute.regular_unlocked || 0)} / ${Number(absolute.regular_total || 75)}</strong>
+      </div>
+
+      <div class="progress-info">
+        <span>Secret achievements</span>
+        <strong>${Number(absolute.secret_unlocked || 0)} / ${Number(absolute.secret_total || 25)}</strong>
+      </div>
+
+      <div class="reward">
+        ${unlocked
+          ? "✓ THE ABSOLUTE HAS BEEN UNLOCKED"
+          : "🔒 THE ABSOLUTE REMAINS LOCKED"}
+      </div>
+
+      <h3>Exclusive Rewards</h3>
+
+      <div class="grid">
+        ${rewards.map(reward => `
+          <div class="achievement">
+            <div class="achievement-icon">✨</div>
+            <h3>${escapeHTML(reward.name || reward.item_id || "Exclusive Reward")}</h3>
+            <p>${escapeHTML(reward.category || "Exclusive")}</p>
+          </div>
+        `).join("")}
+      </div>
+
+      ${unlocked && absolute.title_reward
+        ? `<div class="status">Title unlocked: ${escapeHTML(absolute.title_reward)}</div>`
+        : ""}
+    </article>
+  `;
+}
   function renderChallenges() {
     $("challengeGrid").innerHTML = state.challenges.length
       ? state.challenges.map(item => `
