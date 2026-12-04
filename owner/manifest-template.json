@@ -1,0 +1,38 @@
+
+{
+  "collection": "Winterfall 2026",
+  "items": [
+    {
+      "category": "frame",
+      "item_id": "frostbite",
+      "display_name": "Frostbite",
+      "description": "Icy metallic frame with teal crystal accents.",
+      "rarity": "Rare",
+      "price_credits": 1000,
+      "image": "artwork/frostbite.png",
+      "sort_order": 1,
+      "seasonal_section": "winterfall_2026"
+    },
+    {
+      "category": "background",
+      "item_id": "frozen_kingdom",
+      "display_name": "Frozen Kingdom",
+      "description": "A frozen ONYX profile background.",
+      "rarity": "Rare",
+      "price_credits": 1000,
+      "image": "artwork/frozen_kingdom.png",
+      "sort_order": 2,
+      "seasonal_section": "winterfall_2026"
+    },
+    {
+      "category": "title",
+      "item_id": "snowbound",
+      "display_name": "Snowbound",
+      "description": "A winter-themed profile title.",
+      "rarity": "Uncommon",
+      "price_credits": 700,
+      "sort_order": 3,
+      "seasonal_section": "winterfall_2026"
+    }
+  ]
+}
