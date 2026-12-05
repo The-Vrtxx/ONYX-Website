@@ -21,6 +21,22 @@
     event: [512, 512]
   };
 
+  const RARITIES = [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic"
+  ];
+
+  const CURRENCY_MODES = [
+    "credits",
+    "tokens",
+    "both",
+    "free"
+  ];
+
   let items = [];
 
   function status(message, error = false) {
@@ -123,22 +139,13 @@
 
     const rarity = raw.rarity || "Common";
 
-    if (
-      ![
-        "Common",
-        "Uncommon",
-        "Rare",
-        "Epic",
-        "Legendary",
-        "Mythic"
-      ].includes(rarity)
-    ) {
+    if (!RARITIES.includes(rarity)) {
       throw new Error(
         "Invalid rarity for " + item_id + "."
       );
     }
 
-    const price = Number(raw.price_credits || 0);
+    const price = Number(raw.price_credits ?? 0);
 
     if (
       !Number.isSafeInteger(price) ||
@@ -147,6 +154,22 @@
     ) {
       throw new Error(
         "Invalid price_credits for " + item_id + "."
+      );
+    }
+
+    const currency_mode = String(
+      raw.currency_mode || "credits"
+    ).toLowerCase().trim();
+
+    if (!CURRENCY_MODES.includes(currency_mode)) {
+      throw new Error(
+        "Invalid currency_mode for " + item_id + "."
+      );
+    }
+
+    if (currency_mode === "free" && price !== 0) {
+      throw new Error(
+        "Free items must have a price of 0: " + item_id
       );
     }
 
@@ -169,6 +192,7 @@
       description: String(raw.description || ""),
       rarity,
       price_credits: price,
+      currency_mode,
       image: String(raw.image || ""),
       sort_order: Number.isFinite(Number(raw.sort_order))
         ? Number(raw.sort_order)
@@ -288,8 +312,36 @@
     }
   }
 
+  function getPriceLabel(item) {
+    switch (item.currency_mode) {
+      case "free":
+        return "FREE";
+
+      case "tokens":
+        return "PRESTIGE TOKENS";
+
+      case "both":
+        return (
+          item.price_tokens.toLocaleString() +
+          " TOKENS + " +
+          item.price_credits.toLocaleString() +
+          " CREDITS"
+        );
+
+      case "credits":
+      default:
+        return (
+          item.price_credits.toLocaleString() +
+          " Credits"
+        );
+    }
+  }
+
   function renderPreview() {
     const host = $("bulk-import-preview");
+
+    if (!host) return;
+
     host.replaceChildren();
 
     if (!items.length) {
@@ -325,10 +377,8 @@
         item.category +
         " · " + item.item_id +
         " · " + item.rarity +
-        " · " +
-        item.price_credits.toLocaleString() +
-        " Credits · " +
-        imageInfo.sizeLabel;
+        " · " + getPriceLabel(item) +
+        " · " + imageInfo.sizeLabel;
 
       const details = document.createElement("div");
 
@@ -546,11 +596,10 @@
             description: item.description,
             price_tokens: 0,
             price_credits: item.price_credits,
-            currency_mode: "credits",
+            currency_mode: item.currency_mode,
             rarity: item.rarity,
 
-            // Do not send image_url when updating an existing asset.
-            // This preserves its current artwork until upload succeeds.
+            // Preserve existing artwork until replacement upload succeeds.
             image_url: asset ? undefined : null,
 
             sort_order: item.sort_order,
@@ -639,42 +688,26 @@
 
   function downloadTemplate() {
     const manifest = {
-      collection: "Winterfall 2026",
+      collection: "Christmas 2026",
       items: [
         {
           category: "frame",
-          item_id: "frostbite",
-          display_name: "Frostbite",
-          description:
-            "Icy metallic frame with teal crystal accents.",
-          rarity: "Rare",
-          price_credits: 1000,
-          image: "artwork/frostbite.png",
-          sort_order: 1,
-          seasonal_section: "winterfall_2026"
-        },
-        {
-          category: "background",
-          item_id: "frozen_kingdom",
-          display_name: "Frozen Kingdom",
-          description:
-            "A frozen ONYX profile background.",
-          rarity: "Rare",
-          price_credits: 1000,
-          image: "artwork/frozen_kingdom.png",
-          sort_order: 2,
-          seasonal_section: "winterfall_2026"
+          item_id: "christmas_candy_cane_frame",
+          display_name: "Candy Cane Frame",
+          rarity: "Uncommon",
+          price_credits: 0,
+          currency_mode: "free",
+          image: "artwork/candy_cane_frame.png",
+          seasonal_section: "christmas_2026"
         },
         {
           category: "title",
-          item_id: "snowbound",
-          display_name: "Snowbound",
-          description:
-            "A winter-themed profile title.",
-          rarity: "Uncommon",
-          price_credits: 700,
-          sort_order: 3,
-          seasonal_section: "winterfall_2026"
+          item_id: "merry_and_bright",
+          display_name: "Merry & Bright",
+          rarity: "Common",
+          price_credits: 0,
+          currency_mode: "free",
+          seasonal_section: "christmas_2026"
         }
       ]
     };
