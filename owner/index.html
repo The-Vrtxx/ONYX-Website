@@ -108,6 +108,118 @@
     .arcade-empty{padding:20px;border:1px dashed var(--line);color:var(--muted);text-align:center}
     .arcade-warning{padding:14px;border:1px solid #754b35;background:#21170f;color:#ffd2a8;font-size:12px;line-height:1.6;margin-top:14px}
 
+    
+.daily-challenge-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.daily-challenge-section-heading h3 {
+  margin: 0 0 6px;
+}
+
+.daily-challenge-section-heading p {
+  margin: 0;
+  font-size: 13px;
+}
+
+.daily-challenge-count {
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  background: #071012;
+  color: var(--teal);
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+
+.daily-challenge-manager-list {
+  display: grid;
+  gap: 12px;
+}
+
+.daily-challenge-manager-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: #071012;
+}
+
+.daily-challenge-manager-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.daily-challenge-manager-header strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.daily-challenge-manager-header small {
+  display: block;
+  margin-top: 5px;
+}
+
+.daily-challenge-manager-card .arcade-number-grid {
+  margin-top: 12px;
+}
+
+.daily-challenge-manager-card .muted {
+  font-size: 12px;
+}
+
+.daily-challenge-create {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px dashed var(--line);
+  background: #091316;
+}
+
+.daily-challenge-create h4 {
+  margin: 0 0 14px;
+}
+
+.daily-challenge-create .arcade-number-grid {
+  margin-top: 12px;
+}
+
+.daily-challenge-manager-card input,
+.daily-challenge-create input,
+.daily-challenge-create select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.daily-challenge-manager-card .arcade-toggle,
+.daily-challenge-manager-header .arcade-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.daily-challenge-manager-card .arcade-toggle input {
+  width: auto;
+}
+
+@media(max-width:650px) {
+  .daily-challenge-manager-card,
+  .daily-challenge-create {
+    padding: 13px;
+  }
+
+  .daily-challenge-manager-header {
+    align-items: flex-start;
+  }
+}
+
     @media(max-width:800px){
       .dashboard-layout{grid-template-columns:1fr}
       .dashboard-nav{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -550,75 +662,156 @@
         </section>
 
         <!-- DAILY CHALLENGES -->
-        <section class="dashboard-view" data-dashboard-panel="daily-challenges" hidden>
-          <div class="panel">
-            <div class="eyebrow">OWNER ONLY · DAILY PROGRESSION</div>
-            <h2>Daily Challenges</h2>
-            <p class="muted">Configure the daily challenge system, reward amounts, and reset schedule.</p>
+       
+<section class="dashboard-view" data-dashboard-panel="daily-challenges" hidden>
+  <div class="panel">
+    <div class="eyebrow">OWNER ONLY · DAILY PROGRESSION</div>
+    <h2>Daily Challenges</h2>
+    <p class="muted">Manage the daily challenge system, built-in challenges, custom challenges, rewards, and reset schedule.</p>
 
-            <div class="arcade-section">
-              <h3>System Controls</h3>
+    <div class="arcade-section">
+      <h3>System Controls</h3>
 
-              <label class="arcade-toggle">
-                <span>Enable Daily Challenges</span>
-                <input type="checkbox" id="daily-challenges-enabled">
-              </label>
+      <label class="arcade-toggle">
+        <span>Enable Daily Challenges</span>
+        <input type="checkbox" id="daily-challenges-enabled">
+      </label>
 
-              <div class="arcade-number-grid">
-                <label class="arcade-field">
-                  Challenges per day
-                  <input type="number" id="daily-challenges-count" min="1" max="10" step="1">
-                </label>
+      <div class="arcade-number-grid">
+        <label class="arcade-field">
+          Challenges per day
+          <input type="number" id="daily-challenges-count" min="1" max="10" step="1">
+        </label>
 
-                <label class="arcade-field">
-                  Reset timezone
-                  <select id="daily-challenges-timezone">
-                    <option value="UTC">UTC</option>
-                    <option value="America/New_York">Eastern Time</option>
-                  </select>
-                </label>
-              </div>
-            </div>
+        <label class="arcade-field">
+          Reset timezone
+          <select id="daily-challenges-timezone">
+            <option value="UTC">UTC</option>
+            <option value="America/New_York">Eastern Time</option>
+          </select>
+        </label>
+      </div>
+    </div>
 
-            <div class="arcade-section">
-              <h3>Per-Challenge Rewards</h3>
-              <div class="arcade-number-grid">
-                <label class="arcade-field">
-                  XP per challenge
-                  <input type="number" id="daily-challenges-xp" min="0" step="1">
-                </label>
+    <div class="arcade-section">
+      <h3>Per-Challenge Rewards</h3>
+      <div class="arcade-number-grid">
+        <label class="arcade-field">
+          XP per challenge
+          <input type="number" id="daily-challenges-xp" min="0" step="1">
+        </label>
 
-                <label class="arcade-field">
-                  Credits per challenge
-                  <input type="number" id="daily-challenges-credits" min="0" step="1">
-                </label>
-              </div>
-            </div>
+        <label class="arcade-field">
+          Credits per challenge
+          <input type="number" id="daily-challenges-credits" min="0" step="1">
+        </label>
+      </div>
+    </div>
 
-            <div class="arcade-section">
-              <h3>Complete-All Bonus</h3>
-              <div class="arcade-number-grid">
-                <label class="arcade-field">
-                  Bonus XP
-                  <input type="number" id="daily-challenges-bonus-xp" min="0" step="1">
-                </label>
+    <div class="arcade-section">
+      <h3>Complete-All Bonus</h3>
+      <div class="arcade-number-grid">
+        <label class="arcade-field">
+          Bonus XP
+          <input type="number" id="daily-challenges-bonus-xp" min="0" step="1">
+        </label>
 
-                <label class="arcade-field">
-                  Bonus Credits
-                  <input type="number" id="daily-challenges-bonus-credits" min="0" step="1">
-                </label>
-              </div>
-            </div>
+        <label class="arcade-field">
+          Bonus Credits
+          <input type="number" id="daily-challenges-bonus-credits" min="0" step="1">
+        </label>
+      </div>
+    </div>
 
-            <div class="arcade-actions">
-              <button class="button primary" id="daily-challenges-save" type="button">Save Daily Challenge Settings</button>
-              <button class="button" id="daily-challenges-reload" type="button">Reload Settings</button>
-            </div>
+    <div class="arcade-section">
+      <div class="daily-challenge-section-heading">
+        <div>
+          <h3>Built-in Challenges</h3>
+          <p class="muted">Enable, disable, or customize the existing challenge pool.</p>
+        </div>
+        <span class="daily-challenge-count">20 BUILT-IN</span>
+      </div>
 
-            <div class="message" id="daily-challenges-message" role="status"></div>
-            <div class="status-line" id="daily-challenges-updated"></div>
-          </div>
-        </section>
+      <div id="daily-challenges-builtins" class="daily-challenge-manager-list">
+        <p class="muted">Loading built-in challenges...</p>
+      </div>
+    </div>
+
+    <div class="arcade-section">
+      <div class="daily-challenge-section-heading">
+        <div>
+          <h3>Custom Challenges</h3>
+          <p class="muted">Create your own challenges using supported ONYX activity metrics.</p>
+        </div>
+        <span class="daily-challenge-count" id="daily-challenges-custom-count">0 / 50</span>
+      </div>
+
+      <div id="daily-challenges-custom-list" class="daily-challenge-manager-list">
+        <p class="muted">Loading custom challenges...</p>
+      </div>
+
+      <div class="daily-challenge-create">
+        <h4>Create a Custom Challenge</h4>
+
+        <div class="arcade-number-grid">
+          <label class="arcade-field">
+            Challenge title
+            <input type="text" id="daily-challenges-new-title" maxlength="60" placeholder="Example: Fishing Legend">
+          </label>
+
+          <label class="arcade-field">
+            Category
+            <input type="text" id="daily-challenges-new-category" maxlength="30" placeholder="Custom">
+          </label>
+
+          <label class="arcade-field">
+            Description
+            <input type="text" id="daily-challenges-new-description" maxlength="180" placeholder="Describe what members must accomplish">
+          </label>
+
+          <label class="arcade-field">
+            Activity metric
+            <select id="daily-challenges-new-metric">
+              <option value="commands_used">Commands used</option>
+              <option value="unique_commands">Different commands used</option>
+              <option value="messages_sent">Messages sent</option>
+              <option value="credits_earned">Credits earned</option>
+              <option value="arcade_games">Arcade games played</option>
+              <option value="arcade_wins">Arcade games won</option>
+              <option value="fish_success">Successful fishing</option>
+              <option value="hunt_success">Successful hunts</option>
+              <option value="search_success">Successful searches</option>
+              <option value="xp_earned">Global XP earned</option>
+            </select>
+          </label>
+
+          <label class="arcade-field">
+            Required goal
+            <input type="number" id="daily-challenges-new-goal" min="1" max="1000000" step="1" value="1">
+          </label>
+
+          <label class="arcade-field">
+            Icon
+            <input type="text" id="daily-challenges-new-icon" maxlength="16" placeholder="🎯">
+          </label>
+        </div>
+
+        <div class="arcade-actions">
+          <button class="button" id="daily-challenges-add-custom" type="button">Add Custom Challenge</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="arcade-actions">
+      <button class="button primary" id="daily-challenges-save" type="button">Save Daily Challenge Settings</button>
+      <button class="button" id="daily-challenges-reload" type="button">Reload Settings</button>
+    </div>
+
+    <div class="message" id="daily-challenges-message" role="status"></div>
+    <div class="status-line" id="daily-challenges-updated"></div>
+  </div>
+</section>
+
 
         <!-- ECONOMY & ARCADE -->
         <section class="dashboard-view" data-dashboard-panel="arcade" hidden>
@@ -819,7 +1012,7 @@
 <script src="../assets/owner-watchdog.js?v=1"></script>
 <script src="../assets/owner-titles.js?v=1"></script>
 <script src="../assets/owner-reset.js?v=1"></script>
-<script src="../assets/owner-daily-challenges.js?v=1"></script>
+<script src="../assets/owner-daily-challenges.js?v=2"></script>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
