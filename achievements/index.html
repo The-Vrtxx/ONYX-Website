@@ -1198,6 +1198,97 @@ function renderAbsolute() {
     ${completionCard}
   `;
 }
+  
+  async function loadDailyChallenges() {
+    try {
+      const response = await fetch(
+        `${API}/api/daily-challenges/me`,
+        { credentials: "include" }
+      );
+
+      if (!response.ok) {
+        throw new Error("Unable to load daily challenges.");
+      }
+
+      state.dailyChallengeData = await response.json();
+      renderChallenges();
+
+    } catch (error) {
+      $("challengeGrid").innerHTML = emptyCard(
+        "Challenges unavailable",
+        error.message
+      );
+    }
+  }
+
+  async function claimDailyChallenge(challengeId) {
+    try {
+      const response = await fetch(
+        `${API}/api/daily-challenges/claim`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            challenge_id: challengeId
+          })
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || result.error || "Unable to claim reward."
+        );
+      }
+
+      showNotice(
+        `Challenge claimed! You earned ${Number(result.xp_awarded || 0).toLocaleString()} XP and ${Number(result.credits_awarded || 0).toLocaleString()} Credits.`
+      );
+
+      await loadDailyChallenges();
+
+    } catch (error) {
+      showNotice(error.message, true);
+    }
+  }
+
+  async function claimDailyCompletionBonus() {
+    try {
+      const response = await fetch(
+        `${API}/api/daily-challenges/claim-completion`,
+        {
+          method: "POST",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({})
+        }
+      );
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          result.message || result.error || "Unable to claim completion bonus."
+        );
+      }
+
+      showNotice(
+        `Daily completion bonus claimed! You earned ${Number(result.xp_awarded || 0).toLocaleString()} XP and ${Number(result.credits_awarded || 0).toLocaleString()} Credits.`
+      );
+
+      await loadDailyChallenges();
+
+    } catch (error) {
+      showNotice(error.message, true);
+    }
+  }
+
 
   function renderTitles() {
     $("titleGrid").innerHTML = state.titles.length
@@ -1332,7 +1423,7 @@ function renderAbsolute() {
         : [];
 
       state.equippedTitle = data.equipped_title || null;
-
+  
       updateStats();
       renderOverview();
       renderAchievements();
@@ -1340,6 +1431,8 @@ function renderAbsolute() {
       renderAbsolute();
       renderChallenges();
       renderTitles();
+
+      await loadDailyChallenges();
 
       showNotice("Your ONYX achievement data has loaded successfully.");
 
@@ -1371,6 +1464,30 @@ function renderAbsolute() {
   $("search").addEventListener("input", renderAchievements);
   $("categoryFilter").addEventListener("change", renderAchievements);
   $("statusFilter").addEventListener("change", renderAchievements);
+
+  
+  // Daily Challenge claim buttons
+  $("challengeGrid").addEventListener("click", event => {
+    const challengeButton = event.target.closest(
+      "[data-claim-challenge]"
+    );
+
+    if (challengeButton && !challengeButton.disabled) {
+      claimDailyChallenge(
+        challengeButton.dataset.claimChallenge
+      );
+      return;
+    }
+
+    const completionButton = event.target.closest(
+      "#claim-completion-bonus"
+    );
+
+    if (completionButton && !completionButton.disabled) {
+      claimDailyCompletionBonus();
+    }
+  });
+
 
   // Title equipping
   $("titleGrid").addEventListener("click", event => {
