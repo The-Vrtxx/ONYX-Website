@@ -333,7 +333,7 @@
 
       const identity = makeElement("div");
       identity.appendChild(
-        makeElement("strong", "", `${challenge.icon} ${challenge.title}`)
+        makeElement("strong", "", `${edited.icon} ${edited.title}`)
       );
       identity.appendChild(
         makeElement("small", "muted", `ID: ${challenge.id}`)
@@ -732,7 +732,8 @@
       .replace(/^_+|_+$/g, "")
       .slice(0, 40);
 
-    const idBase = `custom_${base || "challenge"}`;
+    const safeBase = base.length >= 3 ? base : "new_challenge";
+    const idBase = `custom_${safeBase}`;
     let id = idBase;
     let suffix = 2;
 
