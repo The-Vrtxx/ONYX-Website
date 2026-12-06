@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -200,6 +201,11 @@
         <button type="button" data-dashboard-view="arcade">
           <span>♠</span><span>Economy & Arcade<small>Game controls and activity</small></span>
         </button>
+
+        <!-- NEW: DAILY CHALLENGES NAVIGATION -->
+        <button type="button" data-dashboard-view="daily-challenges">
+          <span>✦</span><span>Daily Challenges<small>Rewards & challenge settings</small></span>
+        </button>
       </nav>
 
       <div class="dashboard-content">
@@ -362,50 +368,50 @@
               <button class="button primary" id="new-asset-button" type="button">＋ Create asset</button>
             </div>
 
-<div class="arcade-section" id="bulk-import-panel">
-  <div class="eyebrow">BULK ASSET IMPORT</div>
-  <h3>Import an entire collection</h3>
-  <p class="muted">
-    Upload a ZIP containing manifest.json and its artwork files.
-  </p>
+            <div class="arcade-section" id="bulk-import-panel">
+              <div class="eyebrow">BULK ASSET IMPORT</div>
+              <h3>Import an entire collection</h3>
+              <p class="muted">
+                Upload a ZIP containing manifest.json and its artwork files.
+              </p>
 
-  <label class="arcade-field">
-    Collection ZIP
-    <input
-      id="bulk-import-file"
-      type="file"
-      accept=".zip,application/zip"
-      style="width:100%;padding:12px;background:#071012;border:1px solid var(--line);color:#fff;font:inherit"
-    >
-  </label>
+              <label class="arcade-field">
+                Collection ZIP
+                <input
+                  id="bulk-import-file"
+                  type="file"
+                  accept=".zip,application/zip"
+                  style="width:100%;padding:12px;background:#071012;border:1px solid var(--line);color:#fff;font:inherit"
+                >
+              </label>
 
-  <div class="message" id="bulk-import-status" role="status">
-    Choose a ZIP file to begin.
-  </div>
+              <div class="message" id="bulk-import-status" role="status">
+                Choose a ZIP file to begin.
+              </div>
 
-  <div class="arcade-activity-list" id="bulk-import-preview">
-    <div class="arcade-empty">
-      Choose a ZIP file to preview its contents.
-    </div>
-  </div>
+              <div class="arcade-activity-list" id="bulk-import-preview">
+                <div class="arcade-empty">
+                  Choose a ZIP file to preview its contents.
+                </div>
+              </div>
 
-  <div class="arcade-actions">
-    <button class="button primary" id="bulk-import-run"
-      type="button" disabled>
-      Import validated collection
-    </button>
+              <div class="arcade-actions">
+                <button class="button primary" id="bulk-import-run"
+                  type="button" disabled>
+                  Import validated collection
+                </button>
 
-    <button class="button" id="bulk-import-template"
-      type="button">
-      Download manifest template
-    </button>
-  </div>
+                <button class="button" id="bulk-import-template"
+                  type="button">
+                  Download manifest template
+                </button>
+              </div>
 
-  <p class="asset-meta">
-    ZIP maximum: 100 MB. Maximum 100 items.
-    Each image maximum: 5 MB.
-  </p>
-</div>
+              <p class="asset-meta">
+                ZIP maximum: 100 MB. Maximum 100 items.
+                Each image maximum: 5 MB.
+              </p>
+            </div>
 
             <div class="message" id="asset-message" role="status"></div>
             <div class="asset-grid" id="asset-list">
@@ -540,6 +546,77 @@
             <h2>System Settings</h2>
             <p class="muted">Global ONYX configuration will live here. Settings will be added only after their bot and API behavior is verified.</p>
             <div class="coming-soon">No system settings have been changed.</div>
+          </div>
+        </section>
+
+        <!-- DAILY CHALLENGES -->
+        <section class="dashboard-view" data-dashboard-panel="daily-challenges" hidden>
+          <div class="panel">
+            <div class="eyebrow">OWNER ONLY · DAILY PROGRESSION</div>
+            <h2>Daily Challenges</h2>
+            <p class="muted">Configure the daily challenge system, reward amounts, and reset schedule.</p>
+
+            <div class="arcade-section">
+              <h3>System Controls</h3>
+
+              <label class="arcade-toggle">
+                <span>Enable Daily Challenges</span>
+                <input type="checkbox" id="daily-challenges-enabled">
+              </label>
+
+              <div class="arcade-number-grid">
+                <label class="arcade-field">
+                  Challenges per day
+                  <input type="number" id="daily-challenges-count" min="1" max="10" step="1">
+                </label>
+
+                <label class="arcade-field">
+                  Reset timezone
+                  <select id="daily-challenges-timezone">
+                    <option value="UTC">UTC</option>
+                    <option value="America/New_York">Eastern Time</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div class="arcade-section">
+              <h3>Per-Challenge Rewards</h3>
+              <div class="arcade-number-grid">
+                <label class="arcade-field">
+                  XP per challenge
+                  <input type="number" id="daily-challenges-xp" min="0" step="1">
+                </label>
+
+                <label class="arcade-field">
+                  Credits per challenge
+                  <input type="number" id="daily-challenges-credits" min="0" step="1">
+                </label>
+              </div>
+            </div>
+
+            <div class="arcade-section">
+              <h3>Complete-All Bonus</h3>
+              <div class="arcade-number-grid">
+                <label class="arcade-field">
+                  Bonus XP
+                  <input type="number" id="daily-challenges-bonus-xp" min="0" step="1">
+                </label>
+
+                <label class="arcade-field">
+                  Bonus Credits
+                  <input type="number" id="daily-challenges-bonus-credits" min="0" step="1">
+                </label>
+              </div>
+            </div>
+
+            <div class="arcade-actions">
+              <button class="button primary" id="daily-challenges-save" type="button">Save Daily Challenge Settings</button>
+              <button class="button" id="daily-challenges-reload" type="button">Reload Settings</button>
+            </div>
+
+            <div class="message" id="daily-challenges-message" role="status"></div>
+            <div class="status-line" id="daily-challenges-updated"></div>
           </div>
         </section>
 
@@ -729,7 +806,7 @@
 <script src="../assets/preview.js?v=2"></script>
 <script src="../assets/owner.js?v=4"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
-<script src="../assets/owner-bulk-import.js?v=1"></script> 
+<script src="../assets/owner-bulk-import.js?v=1"></script>
 <script src="../assets/owner-seasonal.js?v=5"></script>
 <script src="../assets/owner-leveling.js?v=1"></script>
 <script src="../assets/owner-system-settings.js?v=1"></script>
@@ -742,6 +819,7 @@
 <script src="../assets/owner-watchdog.js?v=1"></script>
 <script src="../assets/owner-titles.js?v=1"></script>
 <script src="../assets/owner-reset.js?v=1"></script>
+<script src="../assets/owner-daily-challenges.js?v=1"></script>
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
