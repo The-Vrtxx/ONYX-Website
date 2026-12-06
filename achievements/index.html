@@ -744,6 +744,7 @@
     secrets: [],
     absolute: null,
     challenges: [],
+    dailyChallengeData: null,
     titles: [],
     equippedTitle: null
   };
@@ -1067,37 +1068,136 @@ function renderAbsolute() {
     </article>
   `;
 }
-  function renderChallenges() {
-    $("challengeGrid").innerHTML = state.challenges.length
-      ? state.challenges.map(item => `
-        <article class="achievement">
-          <div class="achievement-icon">${escapeHTML(item.icon || "🎯")}</div>
-          <h3>${escapeHTML(item.name || "Daily Challenge")}</h3>
-          <p>${escapeHTML(item.description || "")}</p>
+ function renderChallenges() {
+  const data = state.dailyChallengeData;
 
-          <div class="progress-info">
-            <span>Progress</span>
-            <span>${Number(item.progress || 0)} / ${Number(item.target || 1)}</span>
-          </div>
-
-          <div class="progress">
-            <div class="progress-fill" style="width:${Math.min(
-              100,
-              Number(item.progress || 0) /
-              Math.max(1, Number(item.target || 1)) * 100
-            )}%"></div>
-          </div>
-
-          <div class="reward">
-            ${Number(item.reward || 0).toLocaleString()} Credits
-          </div>
-        </article>
-      `).join("")
-      : emptyCard(
-          "Challenges coming soon",
-          "Daily objectives will be displayed here when enabled."
-        );
+  if (!data) {
+    $("challengeGrid").innerHTML = emptyCard(
+      "Loading Daily Challenges",
+      "Your daily objectives are being retrieved."
+    );
+    return;
   }
+
+  if (!data.enabled) {
+    $("challengeGrid").innerHTML = emptyCard(
+      "Challenges unavailable",
+      data.message || "Daily Challenges are currently disabled."
+    );
+    return;
+  }
+
+  const rewards = data.rewards || {};
+  const challenges = Array.isArray(data.challenges)
+    ? data.challenges
+    : [];
+
+  const challengeCards = challenges.map(item => {
+    const progress = Number(item.progress || 0);
+    const goal = Math.max(1, Number(item.goal || 1));
+    const percent = Math.min(100, progress / goal * 100);
+    const completed = Boolean(item.completed);
+    const claimed = Boolean(item.claimed);
+
+    return `
+      <article class="achievement ${completed ? "unlocked" : ""}">
+        <div class="achievement-top">
+          <div class="achievement-icon">
+            ${escapeHTML(item.icon || "🎯")}
+          </div>
+          <div class="tier">
+            ${escapeHTML(item.category || "Daily Challenge")}
+          </div>
+        </div>
+
+        <h3>${escapeHTML(item.title || "Daily Challenge")}</h3>
+        <p>${escapeHTML(item.description || "")}</p>
+
+        <div class="progress-info">
+          <span>${completed ? "Completed" : "Progress"}</span>
+          <span>
+            ${progress.toLocaleString()} / ${goal.toLocaleString()}
+          </span>
+        </div>
+
+        <div class="progress">
+          <div class="progress-fill" style="width:${percent}%"></div>
+        </div>
+
+        <div class="reward">
+          ${Number(rewards.xp_per_challenge || 0).toLocaleString()} XP
+          ·
+          ${Number(rewards.credits_per_challenge || 0).toLocaleString()} Credits
+        </div>
+
+        <div class="status">
+          ${
+            claimed
+              ? "✓ REWARD CLAIMED"
+              : completed
+                ? "✓ READY TO CLAIM"
+                : "◈ IN PROGRESS"
+          }
+        </div>
+
+        <button
+          class="equip"
+          type="button"
+          data-claim-challenge="${escapeHTML(item.id)}"
+          ${!completed || claimed ? "disabled" : ""}
+        >
+          ${claimed ? "Claimed" : completed ? "Claim Reward" : "Keep Going"}
+        </button>
+      </article>
+    `;
+  });
+
+  const completionReady = Boolean(data.all_completed);
+  const completionClaimed = Boolean(data.completion_bonus_claimed);
+
+  const completionCard = `
+    <article class="achievement unlocked">
+      <div class="achievement-icon">🏆</div>
+      <div class="tier">DAILY COMPLETION BONUS</div>
+      <h3>Daily Challenge Master</h3>
+      <p>Complete every daily challenge to unlock this additional reward.</p>
+
+      <div class="reward">
+        ${Number(rewards.completion_bonus_xp || 0).toLocaleString()} XP
+        ·
+        ${Number(rewards.completion_bonus_credits || 0).toLocaleString()} Credits
+      </div>
+
+      <div class="status">
+        ${
+          completionClaimed
+            ? "✓ BONUS CLAIMED"
+            : completionReady
+              ? "✓ BONUS READY"
+              : "◈ COMPLETE ALL CHALLENGES"
+        }
+      </div>
+
+      <button
+        class="equip"
+        type="button"
+        id="claim-completion-bonus"
+        ${!completionReady || completionClaimed ? "disabled" : ""}
+      >
+        ${completionClaimed ? "Bonus Claimed" : "Claim Completion Bonus"}
+      </button>
+    </article>
+  `;
+
+  $("challengeGrid").innerHTML = `
+    <div class="empty" style="grid-column:1/-1">
+      <strong>Daily Challenges · ${escapeHTML(data.date || "")}</strong>
+      Reset timezone: ${escapeHTML(data.timezone || "UTC")}
+    </div>
+    ${challengeCards.join("")}
+    ${completionCard}
+  `;
+}
 
   function renderTitles() {
     $("titleGrid").innerHTML = state.titles.length
