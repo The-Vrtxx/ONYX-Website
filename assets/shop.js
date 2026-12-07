@@ -4,7 +4,6 @@ const API = "https://api.onyxdiscord.com";
 let catalog = [];
 let currentFilter = "all";
 let currentUser = null;
-let profileCardObjectUrl = null;
 
 const $ = id => document.getElementById(id);
 
@@ -138,152 +137,6 @@ function updateCurrencyBalances(data) {
 
   if (creditElement) {
     creditElement.textContent = formatCurrency(data.credits);
-  }
-}
-
-// PROFILE CARD PREVIEW
-
-function createProfilePreview() {
-  if ($("profile-preview-section")) return;
-
-  const section = document.createElement("section");
-  section.id = "profile-preview-section";
-  section.style.cssText = `
-    margin: 30px 0;
-    padding: 24px;
-    border: 1px solid var(--line);
-    background: var(--panel);
-    border-radius: 4px;
-  `;
-
-  const heading = document.createElement("div");
-
-  heading.innerHTML = `
-    <div class="eyebrow">YOUR ONYX IDENTITY</div>
-    <h2 style="margin:10px 0 6px">Profile Card Preview</h2>
-    <p style="color:var(--muted);font-size:13px;margin-bottom:18px">
-      This is your actual ONYX profile card, rendered by the same
-      engine used by the Discord bot. Your preview updates when
-      you equip an item.
-    </p>
-  `;
-
-  const imageWrap = document.createElement("div");
-
-  imageWrap.style.cssText = `
-    width:100%;
-    overflow:hidden;
-    background:#050b0e;
-    border:1px solid var(--line);
-    border-radius:5px;
-    padding:8px;
-  `;
-
-  const image = document.createElement("img");
-  image.id = "profile-card-image";
-  image.alt = "Your ONYX profile card";
-
-  image.style.cssText = `
-    display:block;
-    width:100%;
-    height:auto;
-  `;
-
-  imageWrap.append(image);
-
-  const status = document.createElement("p");
-  status.id = "profile-preview-status";
-
-  status.style.cssText = `
-    color:var(--muted);
-    font-size:12px;
-    margin:12px 0 0;
-  `;
-
-  status.textContent = "Loading your profile...";
-
-  section.append(heading, imageWrap, status);
-
-  const balance = $("shop-content")?.querySelector(".balance");
-
-  if (balance) {
-    balance.insertAdjacentElement("afterend", section);
-  }
-}
-
-async function refreshProfilePreview() {
-  createProfilePreview();
-
-  const status = $("profile-preview-status");
-  const image = $("profile-card-image");
-
-  if (!status || !image) return;
-
-  try {
-    status.textContent = "Loading your latest ONYX profile card...";
-
-    const response = await fetch(
-      API + "/api/profile-card.png?refresh=" + Date.now(),
-      {
-        method: "GET",
-        credentials: "include",
-        cache: "no-store",
-        headers: {
-          "Accept": "image/png"
-        }
-      }
-    );
-
-    if (!response.ok) {
-      let message = "Your profile card could not be loaded.";
-
-      try {
-        const data = await response.json();
-
-        if (data.error) message = data.error;
-      } catch {}
-
-      throw new Error(message);
-    }
-
-    const blob = await response.blob();
-
-    if (!blob.type.includes("image/png")) {
-      throw new Error("The profile card endpoint did not return a PNG image.");
-    }
-
-    const nextObjectUrl = URL.createObjectURL(blob);
-    const previousObjectUrl = profileCardObjectUrl;
-
-    profileCardObjectUrl = nextObjectUrl;
-
-    image.onload = () => {
-      if (previousObjectUrl) {
-        URL.revokeObjectURL(previousObjectUrl);
-      }
-    };
-
-    image.onerror = () => {
-      URL.revokeObjectURL(nextObjectUrl);
-
-      if (profileCardObjectUrl === nextObjectUrl) {
-        profileCardObjectUrl = null;
-      }
-
-      status.textContent = "The profile card image could not be displayed.";
-    };
-
-    image.src = nextObjectUrl;
-
-    status.textContent =
-      "Showing your actual ONYX profile card and current equipped cosmetics.";
-
-  } catch (error) {
-    console.error("ONYX profile preview error:", error);
-
-    status.textContent =
-      error.message ||
-      "Your profile preview could not be loaded. Refresh the page to try again.";
   }
 }
 
@@ -495,7 +348,6 @@ async function refreshShop() {
   updateCurrencyBalances(data);
 
   renderShop();
-  await refreshProfilePreview();
 }
 
 // PURCHASE
@@ -628,11 +480,6 @@ $("logout").addEventListener("click", async () => {
       body: "{}"
     });
   } catch {}
-
-  if (profileCardObjectUrl) {
-    URL.revokeObjectURL(profileCardObjectUrl);
-    profileCardObjectUrl = null;
-  }
 
   location.reload();
 });
